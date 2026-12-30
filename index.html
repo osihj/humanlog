@@ -7,77 +7,81 @@
 <meta name="claude:search" content="人物趣事與八卦紀錄網站。可寫每日隨筆，請 AI 整理成事件，以月曆、人物關係圖、族群、家族樹與語錄回溯。">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;700;900&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light;--bg:#eef0ea;--card:#fafbf7;--ink:#1c2430;--dim:#616a70;--line:#c5cbc2;--indigo:#223a5e;--on:#f4f1e6;--seal:#b3321f;--jade:#2f7562;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#111a28;--card:#1a2536;--ink:#e6e4da;--dim:#9da6b2;--line:#34445c;--indigo:#8fb0dd;--on:#101826;--seal:#e5705c;--jade:#6fc0a6}}
-:root[data-theme=dark]{color-scheme:dark;--bg:#111a28;--card:#1a2536;--ink:#e6e4da;--dim:#9da6b2;--line:#34445c;--indigo:#8fb0dd;--on:#101826;--seal:#e5705c;--jade:#6fc0a6}
+:root{color-scheme:light;--bg:#f3f5f4;--card:#fff;--ink:#17242b;--dim:#66767d;--line:#dde4e3;--indigo:#0f6b73;--on:#fff;--seal:#b73a26;--jade:#2f7562;--soft:#e7f0ef}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0f171b;--card:#18242a;--ink:#e8eeec;--dim:#96a7ac;--line:#2b3b42;--indigo:#5cc6c9;--on:#08191b;--seal:#ee7b66;--jade:#78c7ae;--soft:#1f3237}}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.75 "Noto Serif TC","PMingLiU",serif}
-main{max-width:760px;margin:auto;padding:16px}
-h1{font-size:2.2rem;font-weight:900;letter-spacing:.3em;margin:8px 0;border-bottom:4px double var(--seal);color:var(--indigo)}
-h2{font-size:1.2rem;margin:22px 0 8px}
-nav{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}
-button,input,textarea,select{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:3px;padding:6px 12px}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}
+main{max-width:720px;margin:auto;padding:16px 16px 48px}
+h1,h2,h3{font-family:"Noto Serif TC","PMingLiU",serif}
+header{display:flex;align-items:center;gap:12px;margin:4px 0 16px}
+h1{flex:1;margin:0;font-size:1.6rem;letter-spacing:.15em;display:flex;align-items:center;gap:10px}
+h1::before{content:"史";font-size:1.1rem;letter-spacing:0;background:var(--seal);color:#fff;border-radius:8px;width:36px;height:36px;display:grid;place-items:center}
+h2{font-size:1.15rem;margin:24px 0 8px}
+h3{margin:0;font-size:1.1rem}
+button,input,textarea,select{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 14px;min-height:42px}
 input,textarea,select{width:100%}
+textarea{resize:vertical;line-height:1.8}
 button{cursor:pointer}
+button:hover{border-color:var(--indigo)}
 button.on,button.main{background:var(--indigo);border-color:var(--indigo);color:var(--on)}
-:focus-visible{outline:2px solid var(--seal)}
-label{display:block;margin-top:8px;color:var(--dim);font-size:.9rem}
-article{border-left:3px solid var(--indigo);background:var(--card);padding:8px 14px;margin:0 0 14px}
-article.big{border-color:var(--seal);border-left-width:8px}
-small{color:var(--dim)}
-.p{padding:0 8px;margin:2px;color:var(--jade)}
-blockquote{margin:6px 0;border-left:2px solid var(--seal);padding-left:10px}
-svg{width:100%;height:auto;background:var(--card);border:1px solid var(--line)}
-svg g{cursor:pointer}
+:focus-visible{outline:2px solid var(--indigo);outline-offset:1px}
+#logout{border:0;background:none;color:var(--dim);font-size:.9rem}
+#login{display:block;margin:20vh auto 0;padding:12px 32px}
+#nav{display:flex;gap:4px;background:var(--soft);border-radius:14px;padding:4px;margin-bottom:16px}
+#nav button{flex:1;border:0;background:none;white-space:nowrap}
+#nav button.on{background:var(--card);color:var(--indigo);font-weight:700;box-shadow:0 1px 4px #0002}
+#nav #new{background:var(--indigo);color:var(--on)}
 #msg{color:var(--seal)}
+label{display:block;margin-top:10px;color:var(--dim);font-size:.9rem}
+article{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--indigo);border-radius:12px;padding:14px 16px;margin:0 0 12px}
+small{color:var(--dim)}
 .pre{white-space:pre-wrap}
-:root:root{--indigo:#00727f}
-@media(prefers-color-scheme:dark){:root:root:not([data-theme=light]){--indigo:#4fd0d8}}
-:root:root[data-theme=dark]{--indigo:#4fd0d8}
-h2,h3{color:var(--indigo)}
-h3{margin:2px 0;font-size:1.15rem}
-article{border:1px solid var(--line);border-left:6px solid var(--indigo);border-radius:6px;padding:12px 16px}
-.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:8px 0}
-.row input{flex:1;min-width:160px}
-.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-top:1px solid var(--line);border-left:1px solid var(--line);background:var(--card)}
-.cal>*{border:0;border-right:1px solid var(--line);border-bottom:1px solid var(--line);border-radius:0;min-width:0}
-.cal>b{text-align:center;color:var(--indigo)}
-.cal>button{min-height:84px;padding:2px;display:flex;flex-direction:column;align-items:stretch;gap:2px;font-size:.75rem;line-height:1.5}
-.cal>button.sel{box-shadow:inset 0 0 0 3px var(--indigo)}
+.p{margin:4px 4px 0 0;min-height:32px;padding:2px 12px;font-size:.9rem}
+blockquote{margin:8px 0;border-left:2px solid var(--seal);padding-left:10px}
+svg{width:100%;height:auto;background:var(--card);border:1px solid var(--line);border-radius:12px}
+svg g{cursor:pointer}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
+.row input{flex:1;min-width:150px}
+.row select{width:auto}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.cal>*{background:var(--card);border:0;border-radius:0;min-width:0}
+.cal>b{text-align:center;font-weight:500;color:var(--dim)}
+.cal>button{min-height:76px;padding:2px;display:flex;flex-direction:column;align-items:stretch;gap:2px;font-size:.75rem;line-height:1.5}
+.cal>button.sel{box-shadow:inset 0 0 0 2px var(--indigo);background:var(--soft)}
 .cal .today{color:var(--seal);font-weight:900}
-.ev{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;border-radius:3px;padding:0 3px;color:#fff;text-align:left}
-.chip{border:2px solid;border-radius:20px;padding:0 12px}
-dialog{width:min(720px,94vw);max-height:90vh;background:var(--card);color:var(--ink);border:2px solid var(--indigo);border-radius:8px}
+.ev{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;border-radius:4px;padding:0 3px;color:#fff;text-align:left}
+.chip{border:1px solid var(--line);border-radius:20px;padding:2px 12px;background:var(--card)}
+dialog{width:min(720px,96vw);max-height:92vh;background:var(--bg);color:var(--ink);border:0;border-radius:18px;padding:18px;box-shadow:0 20px 60px #0006}
 dialog::backdrop{background:#0008}
-dialog .tree{overflow-x:auto}
+dialog .tree{overflow-x:auto;margin:12px 0}
 dialog svg{display:block;margin:auto;max-width:none}
-dialog .row select{width:auto}
-.row label.chip{display:inline-flex;align-items:center;gap:8px;margin:0;padding:4px 14px;color:var(--ink);cursor:pointer}
-.row label.chip input{flex:none;min-width:0;width:18px;height:18px;margin:0}
-.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:8px 0;font-size:.95rem}
+.row label.chip{display:inline-flex;align-items:center;gap:8px;margin:0;color:var(--ink);cursor:pointer}
+.row label.chip input{flex:none;min-width:0;width:18px;min-height:18px}
+input[type=checkbox]{width:auto;min-height:0}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 12px}
 .bar select{width:auto;max-width:12em}
 .bar .sp{flex:1}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;max-height:55vh;overflow:auto;margin:8px 0}
 .grid button{display:flex;align-items:center;gap:8px;text-align:left}
 .dot{width:12px;height:12px;border-radius:50%;flex:none}
-.legend{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;font-size:.85rem;margin:6px 0}
+.legend{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;font-size:.85rem;margin:8px 0}
 .legend i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:5px}
-.box{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:10px 0}
+.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin:10px 0}
+.box .row{margin:10px 0 0}
 .seg{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-.seg button{border-radius:20px;padding:4px 14px}
+.seg button{border-radius:20px;padding:4px 14px;min-height:36px}
 .seg button[aria-pressed=true]{background:var(--indigo);border-color:var(--indigo);color:var(--on)}
 .seg i{width:1px;height:22px;background:var(--line);margin:0 4px}
 .form{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:0 10px}
 summary{cursor:pointer;color:var(--indigo);font-weight:700}
-.box .row{margin:8px 0 0}
-[hidden]{display:none!important}
 #aiBtn,[data-use]{display:none}
 </style>
 </head>
 <body>
 <main>
-<h1>八卦圖</h1>
-<div class="row"><span id="user"></span><button id="login" class="main" hidden>用 Google 登入</button><button id="logout" hidden>登出</button></div>
+<header><h1>八卦圖</h1><button id="logout" hidden>登出</button></header>
+<button id="login" class="main" hidden>用 Google 登入</button>
 <nav id="nav"></nav>
 <div id="msg" role="status"></div>
 <div id="view"></div>
@@ -456,7 +460,7 @@ function editor(){
 }
 
 function render(){
-  $('#nav').innerHTML=[['notes','隨筆'],['time','事件'],['graph','關係圖']].map(([k,l])=>`<button data-tab="${k}" class="${tab===k&&!draft?'on':''}">${l}</button>`).join('')+'<button id="new">八卦</button>';
+  $('#nav').innerHTML=[['notes','隨筆'],['time','事件'],['graph','關係圖']].map(([k,l])=>`<button data-tab="${k}" class="${tab===k&&!draft?'on':''}">${l}</button>`).join('')+'<button id="new">＋ 八卦</button>';
   let h='';
   if(draft)h=editor();
   else if(tab==='notes')h=`<label>今日隨筆<textarea id="note" rows="7" placeholder="今日午後，議事廳中，掌事宣布新規，小玉說：「……」">${esc(noteText)}</textarea></label>
@@ -571,7 +575,6 @@ const show=on=>{$('#nav').hidden=$('#view').hidden=!on;$('#logout').hidden=!on;$
   A.onAuthStateChanged(auth,user=>{
     stops.forEach(f=>f());stops=[];events=[];notes=[];family=[];draft=null;queue=[];noteText='';who='';
     $('#fam').close();say('');
-    $('#user').textContent=user?user.email:'';
     db=user?firestore:null;show(!!user);
     if(!user)return;
     render();
