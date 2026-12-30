@@ -423,7 +423,7 @@ function cmpAge(a,b){
 }
 function treeNote(p){
   const g=sibsOf(p),unsure=g.some((a,i)=>g.slice(i+1).some(b=>!cmpAge(a,b)));
-  return `<div class="note">藍線：親子　紅線：夫妻　綠虛線：手足　弧線：其他<br>${g.length>1?'手足由左到右為大到小。'+(unsure?'（有人缺生日或排行，目前順序僅供參考）':'')+'<br>':''}點方塊可切換人物。</div>`;
+  return `<div class="note">藍線：親子　紅線：夫妻　綠虛線：手足　弧線：其他<br>手足由左到右為大到小。${unsure?'（有人缺出生年月日，目前順序僅供參考）':''}<br>點方塊可切換人物。</div>`;
 }
 function sibsOf(p){
   const g=[p];
@@ -442,7 +442,7 @@ function signs(v){
   const z=[[120,'水瓶座'],[219,'雙魚座'],[321,'牡羊座'],[420,'金牛座'],[521,'雙子座'],[622,'巨蟹座'],[723,'獅子座'],[823,'處女座'],[923,'天秤座'],[1024,'天蠍座'],[1123,'射手座'],[1222,'摩羯座']].filter(x=>md>=x[0]).pop();
   return {生肖:y?'鼠牛虎兔龍蛇馬羊猴雞狗豬'[((y-4)%12+12)%12]:'',星座:z?z[1]:'摩羯座'};
 }
-const tipText=n=>{const i=profile(n);return [n,...fieldNames().filter(f=>i?.fields?.[f]).map(f=>f+'：'+(f==='出生年月日'?rocText(i.fields[f]):i.fields[f])),i?.text||''].filter(Boolean).join('\n')};
+const tipText=n=>{const i=profile(n);return [n,...fieldNames().filter(f=>f!=='排行'&&i?.fields?.[f]).map(f=>f+'：'+(f==='出生年月日'?rocText(i.fields[f]):i.fields[f])),i?.text||''].filter(Boolean).join('\n')};
 const rocParts=v=>{const m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(v||'');if(!m)return ['','',''];const y=+m[1];return [y>=1912?y-1911:y-1912,+m[2],+m[3]]};
 const rocText=v=>{const [y,m,d]=rocParts(v);return y===''?v||'':(y<0?'民國前'+(-y):'民國'+y)+'年'+m+'月'+d+'日'};
 const rocInput=v=>`<div class="roc"><span>出生年月日（民國）</span><div>${['年','月','日'].map((u,i)=>`<input data-roc="${i}" inputmode="numeric" aria-label="民國出生${u}" placeholder="${u}" value="${rocParts(v)[i]}">`).join('')}</div><input type="hidden" data-f="出生年月日" value="${esc(v)}"></div>`;
@@ -481,11 +481,17 @@ function tree(p){
   const rows=levels.map(g=>todo.filter(n=>gen[n]===g)),W=Math.max(3,...rows.map(r=>r.length))*120;
   rows.forEach((row,i)=>{
     const key=n=>{const x=links.filter(r=>r.rel==='親子'&&r.b===n&&P[r.a]).map(r=>P[r.a].x);return x.length?x.reduce((a,b)=>a+b)/x.length:W/2};
-    const order=[];
-    [...row].sort((a,b)=>key(a)-key(b)||cmpAge(a,b)).forEach(n=>{
-      if(!order.includes(n))order.push(n);
-      links.forEach(r=>{if(r.rel!=='配偶'||(r.a!==n&&r.b!==n))return;const o=r.a===n?r.b:r.a;if(row.includes(o)&&!order.includes(o))order.push(o)});
+    // 手足整組排在一起（大到小）；曖昧、朋友等非家人一律排在右邊
+    const order=[],isKin=n=>n===p||links.some(r=>r.a===n||r.b===n),groupsOfSibs=[];
+    row.filter(isKin).forEach(n=>{if(!groupsOfSibs.some(g=>g.includes(n)))groupsOfSibs.push(sibsOf(n).filter(x=>row.includes(x)))});
+    const avg=g=>g.reduce((s,n)=>s+key(n),0)/g.length;
+    const mates=n=>links.filter(r=>r.rel==='配偶'&&(r.a===n||r.b===n)).map(r=>r.a===n?r.b:r.a).filter(o=>row.includes(o));
+    const put=n=>{if(order.includes(n))return;order.push(n);mates(n).forEach(o=>{if(sibsOf(o).length===1)put(o)})};
+    groupsOfSibs.sort((a,b)=>avg(a)-avg(b)||cmpAge(a[0],b[0])).forEach(g=>{
+      if(g.length===1&&mates(g[0]).some(o=>sibsOf(o).length>1))return; // 由配偶帶入，緊鄰對方
+      g.forEach(put);
     });
+    row.forEach(n=>{if(!order.includes(n))order.push(n)});
     order.forEach((n,j)=>P[n]={x:(W-order.length*120)/2+j*120+60,y:i*110+45});
   });
   const lines=links.filter(r=>P[r.a]&&P[r.b]).map(r=>{const A=P[r.a],B=P[r.b];
@@ -546,7 +552,7 @@ function fam(){
     const saved=!!(info?.text||Object.values(info?.fields||{}).some(Boolean));
     const bio=editBio===kin?`<div class="box"><div class="row"><input id="newname" value="${esc(kin)}" aria-label="人物姓名"><button id="prename">改名</button></div>
     <label><input type="checkbox" id="intext" style="width:auto"> 事件內文的舊名字一起換</label>
-    <div class="form">${fieldNames().map(f=>(f==='出生地'?'<div id="signbox" class="seg" hidden></div>':'')+(f==='出生年月日'?rocInput(info?.fields?.[f]):`<label>${esc(f)}${f==='性別'?`<select data-f="性別">${['','女','男'].map(o=>`<option value="${o}" ${info?.fields?.['性別']===o?'selected':''}>${o||'未指定'}</option>`).join('')}</select>`:`<input data-f="${esc(f)}" placeholder="${f==='出生地'?'如：新竹縣':f==='排行'?'1 為老大':''}" type="${f==='出生年月日'?'date':'text'}" value="${esc(info?.fields?.[f]||signs(info?.fields?.['出生年月日'])[f])}">`}</label>`)).join('')}</div>
+    <div class="form">${fieldNames().map(f=>f==='排行'?`<input type="hidden" data-f="排行" value="${esc(info?.fields?.[f])}">`:(f==='出生地'?'<div id="signbox" class="seg" hidden></div>':'')+(f==='出生年月日'?rocInput(info?.fields?.[f]):`<label>${esc(f)}${f==='性別'?`<select data-f="性別">${['','女','男'].map(o=>`<option value="${o}" ${info?.fields?.['性別']===o?'selected':''}>${o||'未指定'}</option>`).join('')}</select>`:`<input data-f="${esc(f)}" placeholder="${f==='出生地'?'如：新竹縣':f==='排行'?'1 為老大':''}" type="${f==='出生年月日'?'date':'text'}" value="${esc(info?.fields?.[f]||signs(info?.fields?.['出生年月日'])[f])}">`}</label>`)).join('')}</div>
     <label>補充（身分、來歷）<textarea id="pnote" rows="3">${esc(info?info.text:'')}</textarea></label>${mine.some(r=>r.rel==='手足')?`<label>手足連結（點 ✕ 移除）</label><div class="seg">${mine.filter(r=>r.rel==='手足').map(r=>{const o=r.a===kin?r.b:r.a;return `<span class="chip">${esc(o)} <button data-unlink="${r.id}" aria-label="移除與${esc(o)}的手足關係" style="border:0;background:none;padding:0 4px">✕</button></span>`}).join('')}</div>`:''}<p><button class="main" id="psave">儲存資料</button> <button id="pcancel">取消</button></p></div>`
       :infoCard(kin,mine.length?`<div class="seg">${mine.filter(r=>r.rel!=='手足').map(r=>{const o=r.a===kin?r.b:r.a,l=r.rel==='親子'?(r.a===kin?'子女':r.role||'父母'):r.rel==='配偶'?'夫妻':r.rel==='手足'?sibLabel(kin,o):FAM.includes(r.rel)||r.a===kin?r.rel:o+'的'+r.rel+'是本人';return `<span class="chip">${esc(l)}　${esc(o)} <button data-unlink="${r.id}" aria-label="移除與${esc(o)}的關係" style="border:0;background:none;padding:0 4px">✕</button></span>`}).join('')}</div>`:'',saved);
     const quick=d.querySelector('#quick'),openQuick=quick?.dataset.who===kin&&quick.open;
