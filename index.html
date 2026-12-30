@@ -199,6 +199,30 @@ main>#view>.who{margin-top:20px}
 .ptree{overflow-x:auto}
 .ptree svg{border:0}
 .form label:has([data-f="活動地點"]){grid-column:1/-1}
+/* 緊湊舒適版面 */
+body{font-size:15px;line-height:1.6}
+main>#view h2,dialog h2{font-size:1.05rem;margin:14px 0 6px}
+button,input,textarea,select{min-height:36px;padding:5px 12px}
+dialog{width:min(560px,94vw);padding:12px;border-width:3px;border-radius:22px}
+dialog>.row:first-child{margin:0 0 8px}
+.box{padding:10px 12px;margin:8px 0}
+.who{border-width:1px;border-radius:16px;padding-bottom:10px}
+.who .whohead{gap:12px;padding:12px 14px}
+.whohead>div{flex:1;min-width:0}
+.face{width:48px;height:48px;font-size:.95rem;border-width:3px}
+.whohead strong{font-size:1.25rem}
+.whohead p{font-size:.9rem}
+.age{white-space:nowrap;color:var(--indigo);font-size:.85rem}
+.age b{font-size:1.6rem}
+.who dl{gap:0 12px;padding:0 14px 6px}
+.who dl>div{border-bottom:1px solid #e6ece8;padding:7px 0}
+.who dt{font-size:.75rem}
+.who dd{font-size:.95rem}
+.who>.seg,.who>p{padding:4px 14px 8px}
+.who>button{margin:4px 0 0 14px;min-height:32px;font-size:.85rem}
+.ptabs{margin:12px 0 8px;gap:6px}
+.ptabs button{font-size:.9rem}
+dialog .tree{margin:8px 0}
 </style>
 </head>
 <body>
@@ -391,10 +415,15 @@ function signs(v){
   return {生肖:y?'鼠牛虎兔龍蛇馬羊猴雞狗豬'[((y-4)%12+12)%12]:'',星座:z?z[1]:'摩羯座'};
 }
 const tipText=n=>{const i=profile(n);return [n,...fieldNames().filter(f=>i?.fields?.[f]).map(f=>f+'：'+i.fields[f]),i?.text||''].filter(Boolean).join('\n')};
+function ageOf(v){
+  const d=new Date(v+'T00:00:00');if(!v||isNaN(d))return '';
+  const a=(new Date(today()+'T00:00:00')-d)/31556952000;
+  return a>=0&&a<150?(Math.floor(a*10)/10).toFixed(1):'';
+}
 function infoCard(n,rels,saved){
   const i=profile(n),auto=signs(i?.fields?.['出生年月日']);
   const facts=fieldNames().map(f=>[f,i?.fields?.[f]||auto[f]]).filter(x=>x[1]).map(([f,v])=>`<div><dt>${esc(f)}</dt><dd>${esc(v)}</dd></div>`).join('');
-  return `<section class="who"><header class="whohead"><span class="face" style="background:${col(n)}">${esc([...n].slice(-2).join(''))}</span><div><strong>${esc(n)}</strong>${i?.text?`<p class="pre">${esc(i.text)}</p>`:''}</div></header>
+  return `<section class="who"><header class="whohead"><span class="face" style="background:${col(n)}">${esc([...n].slice(-2).join(''))}</span><div><strong>${esc(n)}</strong>${i?.text?`<p class="pre">${esc(i.text)}</p>`:''}</div>${ageOf(i?.fields?.['出生年月日'])?`<span class="age"><b>${ageOf(i.fields['出生年月日'])}</b> 歲</span>`:''}</header>
   ${facts?`<dl>${facts}</dl>`:'<p><small>尚未建立人物資料。</small></p>'}${rels}
   <button id="pedit">${saved?'編輯資料':'＋建立人物資料'}</button></section>`;
 }
