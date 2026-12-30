@@ -366,7 +366,9 @@ async function bulkSave(t){
 const ONEWAY=/單戀|暗戀|追求|崇拜|仰慕|欣賞|喜歡|討厭|怨恨|忌妒|嫉妒|不滿|處罰|照顧|依賴|親子|師徒|上司|下屬|主管|指示|命令/;
 const arrowTo=(t,a,b,dir)=>!t?[]:(dir?dir==='one':ONEWAY.test(t))?[b]:[a,b];
 const arrowMark=l=>arrowTo(l.type,l.a,l.b,l.dir).length===1?'→':'↔';
-const head=(x,y,ux,uy,c)=>{const X=x-ux*8,Y=y-uy*8;return `<path d="M${x} ${y}L${X-uy*4.5} ${Y+ux*4.5}L${X+uy*4.5} ${Y-ux*4.5}Z" fill="${c}"/>`};
+// 在人物資料裡手動指定過方向的關係，箭頭以它為準（不被事件蓋掉）
+const fixedTo=(a,b)=>{const m=family.filter(r=>r.dir&&[r.a,r.b].includes(a)&&[r.a,r.b].includes(b));return m.length?m.flatMap(r=>arrowTo(r.rel,r.a,r.b,r.dir)):null};
+const head=(x,y,ux,uy,c)=>{const X=x-ux*6,Y=y-uy*6;return `<path d="M${x} ${y}L${X-uy*3.2} ${Y+ux*3.2}L${X+uy*3.2} ${Y-ux*3.2}Z" fill="${c}"/>`};
 function graph(){
   let ns=names(); if(!ns.length)return '<p>尚無人物。記下第一件事，關係圖就會長出來。</p>';
   const rel={};
@@ -376,6 +378,7 @@ function graph(){
     p.forEach((a,i)=>p.slice(i+1).forEach(b=>{const k=[a,b].sort().join('|');rel[k]=rel[k]||{a,b,type:''}}));
     list(e.links).forEach(l=>rel[[l.a,l.b].sort().join('|')]={...l,to:arrowTo(l.type,l.a,l.b,l.dir)});
   });
+  Object.values(rel).forEach(e=>e.to=fixedTo(e.a,e.b)||e.to);
   const g=family.find(r=>r.id===grp&&r.rel==='族群');
   if(g)ns=ns.filter(n=>g.members.includes(n));
   let edges=Object.values(rel).filter(e=>e.a!==e.b&&ns.includes(e.a)&&ns.includes(e.b));const P={},focus=ns.includes(who)?who:'';
@@ -489,6 +492,7 @@ function tree(p){
   family.filter(r=>r.b&&!FAM.includes(r.rel)).forEach(r=>{if(r.a===p||r.b===p)point(r.a===p?r.b:r.a,arrowTo(r.rel,r.a,r.b,r.dir));if(r.a===p)add(r.b,r.rel);else if(r.b===p)add(r.a,/單戀|暗戀|追求/.test(r.rel)&&r.dir!=='both'?r.rel+'本人':r.rel)});
   sorted().forEach(e=>list(e.links).forEach(l=>{const o=l.a===p?l.b:l.b===p?l.a:'';if(o&&o!==p&&l.type)latest[o]=l}));
   Object.entries(latest).forEach(([o,l])=>{const t=l.type;to[o]=new Set(arrowTo(t,l.a,l.b,l.dir));if(!(SPOUSE.test(t)&&links.some(r=>r.rel==='配偶'&&[r.a,r.b].includes(p)&&[r.a,r.b].includes(o))))add(o,t)});
+  Object.keys(extra).forEach(o=>{const f=fixedTo(p,o);if(f)to[o]=new Set(f)});
   Object.keys(extra).forEach(o=>{if(!(o in gen)){gen[o]=0;todo.push(o)}});
   const P={},levels=[...new Set(Object.values(gen))].sort((a,b)=>a-b);
   const rows=levels.map(g=>todo.filter(n=>gen[n]===g)),W=Math.max(3,...rows.map(r=>r.length))*120;
@@ -508,7 +512,7 @@ function tree(p){
   Object.values(P).forEach(v=>{if(v.y>base)v.y+=pad});
   const H=rows.length*110+pad;
   const arcs=sides.map((side,s)=>side.map((o,i)=>{
-    const dir=s?-1:1,x=P[p].x+dir*(6+(side.length-1-i)*Math.min(10,40/side.length)),y=base+38+i*14;
+    const dir=s?-1:1,x=P[p].x+dir*(6+(side.length-1-i)*Math.min(10,40/side.length)),y=base+44+i*14;
     return `<path d="M${x} ${base+28}V${y}H${P[o].x}V${base+28}" fill="none" stroke="${relColor(extra[o].join())}" stroke-width="2" stroke-linejoin="round"/>`;
   }).join('')).join('');
   // 箭頭：其他關係指向方塊下緣，親子指向子女，夫妻與手足為雙向
@@ -587,7 +591,7 @@ function relList(mine){
     return {chip:`<span class="chip"><button data-redit="${r.id}" style="${plain}" aria-label="修改與${esc(o)}的關係">${esc(label)} ✎</button><button data-unlink="${r.id}" aria-label="移除與${esc(o)}的關係" style="${plain}">✕</button></span>`,
     form:`<div class="box" data-rform="${r.id}" hidden><b>修改與 ${esc(o)} 的關係</b>
     <div class="row"><select data-etype aria-label="關係類型">${pick(types.map(v=>[v,v||'其他關係']),type)}</select><input data-ename placeholder="關係名稱" aria-label="關係名稱" value="${esc(fm?'':r.rel)}" ${type?'hidden':''}><select data-edir aria-label="方向" ${type?'hidden':''}>${pick([['both',kin+' ↔ '+o],['out',kin+' → '+o],['in',o+' → '+kin]],fm?'both':dir)}</select></div>
-    ${fromEvent?'<p><small>事件裡也記了兩人的關係，圖上箭頭以事件為準，請一併到該事件修改。</small></p>':''}
+    ${fromEvent?'<p><small>事件裡也記了兩人的關係：箭頭以這裡儲存的方向為準，事件的關係名稱仍會顯示。</small></p>':''}
     <div class="row"><button class="main" data-rsave="${r.id}">儲存修改</button><button data-redit="${r.id}">取消</button></div></div>`};
   });
   return `<label>已建立的關係（點 ✎ 修改，✕ 移除）</label><div class="seg">${rows.map(x=>x.chip).join('')}</div>${rows.map(x=>x.form).join('')}`;
