@@ -424,7 +424,7 @@ function cmpAge(a,b){
 }
 function treeNote(p){
   const g=sibsOf(p),unsure=g.some((a,i)=>g.slice(i+1).some(b=>!cmpAge(a,b)));
-  return `<div class="note">藍線：親子　紅線：夫妻　綠虛線：手足　弧線：其他<br>${g.length>1?'手足由左到右為大到小。'+(unsure?'（有人缺生日或排行，目前順序僅供參考）':'')+'<br>':''}點方塊可切換人物。</div>`;
+  return `<div class="note">實線：親子　粗線：夫妻　綠虛線：手足　下方折線：其他關係<br>${g.length>1?'手足由左到右為大到小。'+(unsure?'（有人缺生日或排行，目前順序僅供參考）':'')+'<br>':''}點方塊可切換人物。</div>`;
 }
 function sibsOf(p){
   const g=[p];
@@ -474,7 +474,7 @@ function tree(p){
     if(!(o in gen)){gen[o]=gen[n]+(r.rel!=='親子'?0:r.a===n?1:-1);todo.push(o)}
   });
   const extra={},latest={},add=(o,t)=>(extra[o]=extra[o]||[]).includes(t)||extra[o].push(t);
-  family.filter(r=>r.b&&!FAM.includes(r.rel)).forEach(r=>{if(r.a===p)add(r.b,r.rel);else if(r.b===p)add(r.a,r.rel)});
+  family.filter(r=>r.b&&!FAM.includes(r.rel)).forEach(r=>{if(r.a===p)add(r.b,r.rel);else if(r.b===p)add(r.a,/單戀|暗戀|追求/.test(r.rel)?r.rel+'本人':r.rel)});
   sorted().forEach(e=>list(e.links).forEach(l=>{const o=l.a===p?l.b:l.b===p?l.a:'';if(o&&o!==p&&l.type)latest[o]=l.type}));
   Object.entries(latest).forEach(([o,t])=>{if(!(SPOUSE.test(t)&&links.some(r=>r.rel==='配偶'&&[r.a,r.b].includes(p)&&[r.a,r.b].includes(o))))add(o,t)});
   Object.keys(extra).forEach(o=>{if(!(o in gen)){gen[o]=0;todo.push(o)}});
@@ -489,11 +489,26 @@ function tree(p){
     });
     order.forEach((n,j)=>P[n]={x:(W-order.length*120)/2+j*120+60,y:i*110+45});
   });
+  // 其他關係：同一排的人用折線連到本人，左右兩側由近到遠各佔一層，線不交叉、不經過文字
+  const near=Object.keys(extra).filter(o=>P[o]&&P[o].y===P[p].y),dist=o=>Math.abs(P[o].x-P[p].x);
+  const sides=[1,-1].map(dir=>near.filter(o=>(P[o].x-P[p].x)*dir>0).sort((a,b)=>dist(a)-dist(b)));
+  const lanes=Math.max(0,...sides.map(x=>x.length)),base=P[p].y,pad=lanes*14;
+  Object.values(P).forEach(v=>{if(v.y>base)v.y+=pad});
+  const H=rows.length*110+pad;
+  const arcs=sides.map((side,s)=>side.map((o,i)=>{
+    const dir=s?-1:1,x=P[p].x+dir*(6+(side.length-1-i)*Math.min(10,40/side.length)),y=base+38+i*14;
+    return `<path d="M${x} ${base+28}V${y}H${P[o].x}V${base+28}" fill="none" stroke="${relColor(extra[o].join())}" stroke-width="2" stroke-linejoin="round"/>`;
+  }).join('')).join('');
+  const short=t=>[...t].length>8?[...t].slice(0,7).join('')+'…':t;
+  const box=n=>{
+    const {x,y}=P[n],t=extra[n]?.join('、');
+    return `<g data-kin="${esc(n)}" tabindex="0"><title>${esc(tipText(n)+(t?'\n關係：'+t:''))}</title><rect x="${x-50}" y="${y-28}" width="100" height="56" rx="8" fill="${col(n)}" stroke="var(--ink)" stroke-width="${n===p?4:0}"/><text x="${x}" y="${y+(t?-4:5)}" text-anchor="middle" font-size="15" fill="#fff">${esc(n)}</text>${t?`<rect x="${x-47}" y="${y+5}" width="94" height="19" rx="6" fill="var(--card)"/><text x="${x}" y="${y+18.5}" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--ink)">${esc(short(t))}</text>`:''}</g>`;
+  };
   const lines=links.filter(r=>P[r.a]&&P[r.b]).map(r=>{const A=P[r.a],B=P[r.b];
-    if(r.rel==='親子')return `<path d="M${A.x} ${A.y+22}V${(A.y+B.y)/2}H${B.x}V${B.y-22}" fill="none" stroke="var(--indigo)" stroke-width="2"/>`;
-    if(r.rel==='配偶')return `<path d="M${A.x} ${A.y}L${B.x} ${B.y}" stroke="var(--seal)" stroke-width="5"/><text x="${(A.x+B.x)/2}" y="${A.y+40}" text-anchor="middle" font-size="13" font-weight="700" fill="var(--seal)">夫妻</text>`;
-    return `<path d="M${A.x} ${A.y-22}V${A.y-35}H${B.x}V${B.y-22}" fill="none" stroke="var(--jade)" stroke-width="2" stroke-dasharray="5 4"/>`}).join('');
-  return `<svg width="${W}" height="${rows.length*110}" style="width:${W}px;height:${rows.length*110}px;display:block;margin:auto;max-width:none">${Object.entries(extra).map(([o,t])=>{const A=P[p],B=P[o],c=relColor(t.join());return `<path d="M${A.x} ${A.y+22}Q${(A.x+B.x)/2} ${Math.max(A.y,B.y)+62} ${B.x} ${B.y+22}" fill="none" stroke="${c}" stroke-width="2"/><text x="${B.x}" y="${B.y+40}" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ink)" stroke="var(--card)" stroke-width="4" paint-order="stroke">${esc(t.join('、'))}</text>`}).join('')}${lines}${Object.keys(P).map(n=>`<g data-kin="${esc(n)}" tabindex="0"><title>${esc(tipText(n))}</title><rect x="${P[n].x-50}" y="${P[n].y-22}" width="100" height="44" rx="6" fill="${col(n)}" stroke="var(--ink)" stroke-width="${n===p?4:0}"/><text x="${P[n].x}" y="${P[n].y+5}" text-anchor="middle" font-size="15" fill="#fff">${esc(n)}</text></g>`).join('')}</svg>`;
+    if(r.rel==='親子')return `<path d="M${A.x} ${A.y+28}V${B.y-55}H${B.x}V${B.y-28}" fill="none" stroke="var(--indigo)" stroke-width="2"/>`;
+    if(r.rel==='配偶')return `<path d="M${A.x} ${A.y}L${B.x} ${B.y}" stroke="var(--seal)" stroke-width="5"/>`;
+    return `<path d="M${A.x} ${A.y-28}V${A.y-39}H${B.x}V${B.y-28}" fill="none" stroke="var(--jade)" stroke-width="2" stroke-dasharray="5 4"/>`}).join('');
+  return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="width:${W}px;height:${H}px;display:block;margin:auto;max-width:none">${lines}${arcs}${Object.keys(P).map(box).join('')}</svg>`;
 }
 
 let tips=[];
@@ -548,8 +563,8 @@ function fam(){
     const bio=editBio===kin?`<div class="box"><div class="row"><input id="newname" value="${esc(kin)}" aria-label="人物姓名"><button id="prename">改名</button></div>
     <label><input type="checkbox" id="intext" style="width:auto"> 事件內文的舊名字一起換</label>
     <div class="form">${fieldNames().map(f=>(f==='出生地'?'<div id="signbox" class="seg" hidden></div>':'')+(f==='出生年月日'?rocInput(info?.fields?.[f]):`<label>${esc(f)}${f==='性別'?`<select data-f="性別">${['','女','男'].map(o=>`<option value="${o}" ${info?.fields?.['性別']===o?'selected':''}>${o||'未指定'}</option>`).join('')}</select>`:`<input data-f="${esc(f)}" placeholder="${f==='出生地'?'如：新竹縣':f==='排行'?'1 為老大':''}" type="${f==='出生年月日'?'date':'text'}" value="${esc(info?.fields?.[f]||signs(info?.fields?.['出生年月日'])[f])}">`}</label>`)).join('')}</div>
-    <label>補充（身分、來歷）<textarea id="pnote" rows="3">${esc(info?info.text:'')}</textarea></label>${mine.some(r=>r.rel==='手足')?`<label>手足連結（點 ✕ 移除）</label><div class="seg">${mine.filter(r=>r.rel==='手足').map(r=>{const o=r.a===kin?r.b:r.a;return `<span class="chip">${esc(o)} <button data-unlink="${r.id}" aria-label="移除與${esc(o)}的手足關係" style="border:0;background:none;padding:0 4px">✕</button></span>`}).join('')}</div>`:''}<p><button class="main" id="psave">儲存資料</button> <button id="pcancel">取消</button></p></div>`
-      :infoCard(kin,mine.length?`<div class="seg">${mine.filter(r=>r.rel!=='手足').map(r=>{const o=r.a===kin?r.b:r.a,l=r.rel==='親子'?(r.a===kin?'子女':r.role||'父母'):r.rel==='配偶'?'夫妻':r.rel==='手足'?sibLabel(kin,o):FAM.includes(r.rel)||r.a===kin?r.rel:o+'的'+r.rel+'是本人';return `<span class="chip">${esc(l)}　${esc(o)} <button data-unlink="${r.id}" aria-label="移除與${esc(o)}的關係" style="border:0;background:none;padding:0 4px">✕</button></span>`}).join('')}</div>`:'',saved);
+    <label>補充（身分、來歷）<textarea id="pnote" rows="3">${esc(info?info.text:'')}</textarea></label>${mine.length?`<label>已建立的關係（點 ✕ 移除）</label><div class="seg">${mine.map(r=>{const o=r.a===kin?r.b:r.a,l=r.rel==='親子'?(r.a===kin?'子女':r.role||'父母'):r.rel==='配偶'?'夫妻':r.rel==='手足'?sibLabel(kin,o):r.a===kin?r.rel:r.rel+'（對方→本人）';return `<span class="chip">${esc(l)}　${esc(o)} <button data-unlink="${r.id}" aria-label="移除與${esc(o)}的關係" style="border:0;background:none;padding:0 4px">✕</button></span>`}).join('')}</div>`:''}<p><button class="main" id="psave">儲存資料</button> <button id="pcancel">取消</button></p></div>`
+      :infoCard(kin,'',saved);
     const quick=d.querySelector('#quick'),openQuick=quick?.dataset.who===kin&&quick.open;
     d.innerHTML=`<div class="row"><span style="flex:1">${editBio===kin?`<h2 style="margin:0">編輯 ${esc(kin)}</h2>`:''}</span><button id="close">關閉</button></div>
     ${bio}
