@@ -231,6 +231,28 @@ dialog .tree{margin:8px 0}
 #signbox{grid-column:1/-1;background:var(--soft);border-radius:10px;padding:8px;margin-top:8px}
 [data-use]{display:inline-block}
 .pp{max-width:9em}
+/* 網頁版版面 */
+main{max-width:960px}
+main.wide{max-width:1480px}
+.split{display:grid;grid-template-columns:400px minmax(0,1fr);gap:16px;align-items:start}
+#side{position:sticky;top:8px;max-height:calc(100vh - 16px);overflow:auto;background:#fff;border:1px solid #dcdfdd;border-radius:16px;padding:12px}
+.stage{min-width:0}
+.two{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:20px;align-items:start}
+#gsvg{max-height:calc(100vh - 170px);cursor:default}
+#gsvg g,#gsvg line,#gsvg path{transition:opacity .2s}
+.tools{display:flex;gap:6px;align-items:center;margin-bottom:8px}
+.tools span{flex:1;font-weight:700}
+.ptree{overflow:auto;max-height:70vh;background:#f7f9f7;border-radius:12px}
+.ptree svg{background:none}
+.ptree,.keys{--indigo:#51606a;--seal:#d9644a;--jade:#319c57}
+.ptree g:hover>rect:first-of-type{stroke:var(--sun);stroke-width:4}
+.keys{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:.78rem;color:var(--dim);margin-top:8px}
+.keys i{display:inline-block;width:18px;margin-right:4px;vertical-align:middle;border-top:2px solid}
+#side .ptabs{gap:4px}
+#side .ptabs button{padding:4px 6px;font-size:.82rem}
+#side .pbody{padding:10px}
+@media(min-width:901px){header{padding:18px 0 8px}h1{font-size:2.4rem}#nav{margin-bottom:14px}}
+@media(max-width:900px){.split,.two{grid-template-columns:minmax(0,1fr)}#side{order:2;position:static;max-height:none}}
 </style>
 </head>
 <body>
@@ -265,7 +287,7 @@ function timeline(){
     cells+=`<button data-day="${d}" class="${d===day?'sel':''}"><span class="${d===today()?'today':''}">${i}</span>${es.slice(0,3).map(e=>`<span class="ev" style="background:${col(list(e.people)[0])}">${stars(e.rank)>=4?'★':''}${esc(e.title)}</span>`).join('')}${es.length>3?`<span>還有 ${es.length-3} 件</span>`:''}</button>`;
   }
   const picked=sorted().filter(e=>e.date===day);
-  return bar+`<div class="row"><button data-mv="-1" aria-label="上個月">‹</button><h2 style="margin:0">${y} 年 ${m} 月</h2><button data-mv="1" aria-label="下個月">›</button><button data-mv="0">今天</button></div><div class="cal">${cells}</div><p><small>顏色代表事件的第一位人物，★ 為四顆星以上的大事。</small></p><h2>${esc(day)}</h2>${picked.map(card).join('')||'<p>這天沒有紀錄。</p>'}`;
+  return bar+`<div class="row"><button data-mv="-1" aria-label="上個月">‹</button><h2 style="margin:0">${y} 年 ${m} 月</h2><button data-mv="1" aria-label="下個月">›</button><button data-mv="0">今天</button></div><div class="two"><div><div class="cal">${cells}</div><p><small>顏色代表事件的第一位人物，★ 為四顆星以上的大事。</small></p></div><div><h2>${esc(day)}</h2>${picked.map(card).join('')||'<p>這天沒有紀錄。</p>'}</div></div>`;
 }
 const sorted=()=>[...events].sort((a,b)=>(a.date+(a.time||'')).localeCompare(b.date+(b.time||'')));
 let family=[],kin='';
@@ -384,17 +406,14 @@ function graph(){
   let edges=Object.values(rel).filter(e=>e.a!==e.b&&ns.includes(e.a)&&ns.includes(e.b));const P={},focus=ns.includes(who)?who:'';
   const legend=`<div class="legend">${[['#a86f12','家人'],['#2f8a5b','友好／戀情'],['#c0453a','對立'],['#7e57a8','上下指令'],['#6f7d89','其他']].map(([c,l])=>`<span><i style="background:${c}"></i>${l}</span>`).join('')}<span>→ 單方</span><span>↔ 雙方</span></div>`;
   const near=n=>edges.flatMap(e=>e.a===n?[e.b]:e.b===n?[e.a]:[]);
-  const center=focus;
-  const r1=focus?[...new Set(near(center))]:ns,r2=[];
-  let ring=r1;
-  if(!focus){const seen=[],walk=n=>{if(seen.includes(n)||!ns.includes(n))return;seen.push(n);near(n).forEach(walk)};
+  let ring;
+  {const seen=[],walk=n=>{if(seen.includes(n)||!ns.includes(n))return;seen.push(n);near(n).forEach(walk)};
     [...ns].sort((x,y)=>near(x).length-near(y).length).forEach(walk);ring=seen}
   const R=Math.max(250,ring.length*105/6.283),S=2*(R+70),C=S/2;
-  if(focus)P[center]={x:C,y:C};
   ring.forEach((n,i)=>{const t=i/ring.length*6.283-1.571;P[n]={x:C+R*Math.cos(t),y:C+R*Math.sin(t)}});
-  if(focus)edges=edges.filter(e=>P[e.a]&&P[e.b]);
-  const main=e=>!focus||e.a===center||e.b===center;
-  const lines=edges.map(e=>`<line x1="${P[e.a].x}" y1="${P[e.a].y}" x2="${P[e.b].x}" y2="${P[e.b].y}" stroke="${relColor(e.type)}" stroke-width="${main(e)?2:1}" opacity="${main(e)?.85:.35}"/>`).join('');
+  const main=e=>!focus||(!!e.type&&(e.a===focus||e.b===focus));
+  const lit=new Set([focus,...edges.filter(main).flatMap(e=>[e.a,e.b])]);
+  const lines=edges.map(e=>`<line x1="${P[e.a].x}" y1="${P[e.a].y}" x2="${P[e.b].x}" y2="${P[e.b].y}" stroke="${relColor(e.type)}" stroke-width="${focus&&main(e)?3:1.5}" opacity="${main(e)?.85:.12}"/>`).join('');
   const boxes=Object.values(P).map(({x,y})=>[x-34,y-34,68,86]);
   const hits=b=>boxes.filter(o=>b[0]<o[0]+o[2]&&o[0]<b[0]+b[2]&&b[1]<o[1]+o[3]&&o[1]<b[1]+b[3]).length;
   // 箭頭貼在圓圈外緣；從下方進來的線要再退後，避免被姓名蓋住
@@ -402,30 +421,43 @@ function graph(){
     const N=P[n],O=P[n===e.a?e.b:e.a],L=Math.hypot(O.x-N.x,O.y-N.y),ux=(O.x-N.x)/L,uy=(O.y-N.y)/L;
     const d=uy>.75&&[...n].length>2?54:31,x=N.x+ux*d,y=N.y+uy*d,X=x+ux*11,Y=y+uy*11;
     boxes.push([(x+X)/2-7,(y+Y)/2-7,14,14]);
-    return `<path d="M${x} ${y}L${X-uy*5.5} ${Y+ux*5.5}L${X+uy*5.5} ${Y-ux*5.5}Z" fill="${relColor(e.type)}" opacity="${main(e)?1:.35}"/>`;
+    return `<path d="M${x} ${y}L${X-uy*5.5} ${Y+ux*5.5}L${X+uy*5.5} ${Y-ux*5.5}Z" fill="${relColor(e.type)}" opacity="${main(e)?1:.12}"/>`;
   }).join('')).join('');
-  const labels=edges.filter(e=>e.type).map(e=>{
+  const labels=edges.filter(e=>e.type&&main(e)).map(e=>{
     const A=P[e.a],B=P[e.b],rows=[...e.type].join('').match(/.{1,6}/gu),w=Math.max(...rows.map(r=>[...r].length))*13+14,h=rows.length*16+6;
     const at=k=>[A.x+(B.x-A.x)*k-w/2,A.y+(B.y-A.y)*k-h/2,w,h];
     const b=[.5,.4,.6,.31,.69,.23,.77].map(at).reduce((best,c)=>hits(c)<hits(best)?c:best);
     boxes.push(b);const c=relColor(e.type);
     return `<rect x="${b[0]}" y="${b[1]}" width="${w}" height="${h}" rx="8" fill="var(--card)" stroke="${c}"/>${rows.map((r,i)=>`<text x="${b[0]+w/2}" y="${b[1]+16+i*16}" text-anchor="middle" font-size="13" fill="var(--ink)">${esc(r)}</text>`).join('')}`}).join('');
   const nodes=Object.keys(P).map(n=>{const {x,y}=P[n];
-    return `<g data-who="${esc(n)}" tabindex="0" aria-label="${esc(n)}"><title>${esc(tipText(n))}</title><circle cx="${x}" cy="${y}" r="29" fill="var(--card)" stroke="${col(n)}" stroke-width="1.5"/><circle cx="${x}" cy="${y}" r="25" fill="${col(n)}"/><text x="${x}" y="${y+5.5}" text-anchor="middle" font-size="16" font-weight="700" fill="#fff">${esc([...n].slice(-2).join(''))}</text><text x="${x}" y="${y+46}" text-anchor="middle" font-size="14" font-weight="700" fill="var(--ink)" stroke="var(--card)" stroke-width="4" paint-order="stroke">${[...n].length>2?esc(n):''}</text></g>`}).join('');
-  return `<div style="overflow:auto"><svg viewBox="0 0 ${S} ${S}" style="display:block;margin:auto;max-width:${Math.round(S)}px;min-width:${Math.round(Math.min(S*.85,520))}px">${lines}${arrows}${nodes}${labels}</svg></div>`+legend;
+    return `<g data-who="${esc(n)}" tabindex="0" aria-label="${esc(n)}" opacity="${!focus||lit.has(n)?1:.25}">${n===focus?`<circle cx="${x}" cy="${y}" r="36" fill="none" stroke="var(--sun)" stroke-width="7"/>`:''}<title>${esc(tipText(n))}</title><circle cx="${x}" cy="${y}" r="29" fill="var(--card)" stroke="${col(n)}" stroke-width="1.5"/><circle cx="${x}" cy="${y}" r="25" fill="${col(n)}"/><text x="${x}" y="${y+5.5}" text-anchor="middle" font-size="16" font-weight="700" fill="#fff">${esc([...n].slice(-2).join(''))}</text><text x="${x}" y="${y+46}" text-anchor="middle" font-size="14" font-weight="700" fill="var(--ink)" stroke="var(--card)" stroke-width="4" paint-order="stroke">${[...n].length>2?esc(n):''}</text></g>`}).join('');
+  return `<div style="overflow:auto"><svg id="gsvg" viewBox="0 0 ${S} ${S}" style="display:block;margin:auto;max-width:${Math.round(S)}px;min-width:${Math.round(Math.min(S*.85,520))}px">${lines}${arrows}${nodes}${labels}</svg></div>`+legend;
 }
 
-let ptab='tree';
-function person(){
+let ptab='tree',big=false,zoom=0;
+const treeTools=()=>`<div class="tools"><span>${big?esc(who)+' 的樹狀圖':''}</span><button data-z="-1" aria-label="縮小">－</button><button data-z="0">適合寬度</button><button data-z="1" aria-label="放大">＋</button><button data-z="big">${big?'回關係圖':'放大檢視'}</button></div>`;
+const treeBox=()=>`${treeTools()}<div class="ptree">${tree(who)}</div>${treeNote(who)}`;
+function sidePanel(){
+  if(!who||!names().includes(who)){
+    const top=names().sort((a,b)=>count(b)-count(a)).slice(0,12);
+    return `<h2>重要角色</h2><p><small>點選圓圈或姓名，在這裡看人物資料。</small></p><div class="seg">${top.map(n=>`<button data-who="${esc(n)}">${esc(n)}</button>`).join('')}</div>`;
+  }
+  kin=who;
   const mine=sorted().filter(e=>list(e.people).includes(who)||list(e.quotes).some(x=>x.who===who)||list(e.links).some(l=>l.a===who||l.b===who));
   const quotes=mine.flatMap(e=>list(e.quotes).filter(x=>x.who===who).map(x=>`<blockquote>「${esc(x.text)}」<br><small>${esc(e.date)}　${esc(e.title)}</small></blockquote>`));
   const rels=mine.flatMap(e=>list(e.links).filter(l=>l.a===who||l.b===who).map(l=>`<div><small>${esc(e.date)}</small>　${esc(l.a)} ${arrowMark(l)} ${esc(l.b)}：${esc(l.type)}</div>`));
-  const card1=infoCard(who,'',true).replace(/<button id="pedit">.*?<\/button>/,`<button data-who="${esc(who)}">編輯資料與關係</button>`);
   const tabs=[['tree','樹狀圖'],['quote','關鍵話語'],['rel','關係演變'],['story','生平故事']];
   const none='<p><small>尚無紀錄</small></p>';
-  const body={tree:()=>`<div class="ptree">${tree(who)}</div>${treeNote(who)}`,
+  const body={tree:()=>big?'<p><small>樹狀圖已放大顯示在右側。</small></p>':treeBox(),
     quote:()=>quotes.join('')||none,rel:()=>rels.join('')||none,story:()=>mine.map(card).join('')||none}[ptab]();
-  return `${card1}<div class="ptabs" role="tablist">${tabs.map(([k,l])=>`<button role="tab" aria-selected="${k===ptab}" data-ptab="${k}">${l}${k==='story'?`（${mine.length}）`:''}</button>`).join('')}</div><div class="pbody">${body}</div>`;
+  return `${profilePanel()}<div class="ptabs" role="tablist">${tabs.map(([k,l])=>`<button role="tab" aria-selected="${k===ptab}" data-ptab="${k}">${l}</button>`).join('')}</div><div class="pbody">${body}</div>`;
+}
+function fitTree(){
+  const box=$('.ptree'),svg=box?.querySelector('svg');if(!svg)return;
+  const w=+svg.getAttribute('width'),h=+svg.getAttribute('height'),k=zoom||Math.max(.6,Math.min(big?1.3:1,box.clientWidth/w));
+  svg.style.width=w*k+'px';svg.style.height=h*k+'px';svg.dataset.k=k;
+  const me=svg.querySelector(`[data-kin="${CSS.escape(who)}"] rect`);
+  if(me)box.scrollLeft=(+me.getAttribute('x')+50)*k-box.clientWidth/2;
 }
 
 const FAM=['親子','配偶','手足'],BASE=['出生年月日','生肖','星座','出生地','身高','體重','性別','排行','人物性格'];
@@ -439,7 +471,8 @@ function cmpAge(a,b){
 }
 function treeNote(p){
   const g=sibsOf(p),unsure=g.some((a,i)=>g.slice(i+1).some(b=>!cmpAge(a,b)));
-  return `<div class="note">實線：親子　粗線：夫妻　綠虛線：手足　下方折線：其他關係　箭頭：指向對象（雙向表示雙方）<br>${g.length>1?'手足由左到右為大到小。'+(unsure?'（有人缺生日或排行，目前順序僅供參考）':'')+'<br>':''}點方塊可切換人物。</div>`;
+  const key=(style,l)=>`<span><i style="${style}"></i>${l}</span>`;
+  return `<div class="keys">${key('border-color:var(--indigo)','親子')}${key('border-color:var(--seal);border-top-width:5px','夫妻')}${key('border-color:var(--jade);border-top-style:dashed','手足')}<span>下方折線：其他關係</span><span>箭頭指向對象</span>${g.length>1?`<span>手足左大右小${unsure?'（缺生日或排行，順序僅供參考）':''}</span>`:''}<span>點方塊切換人物</span></div>`;
 }
 function sibsOf(p){
   const g=[p];
@@ -526,8 +559,8 @@ function tree(p){
     return head(A.x+d*gap(r.a),y,-d,0,c)+head(B.x-d*gap(r.b),y,d,0,c)}).join('');
   const short=t=>[...t].length>8?[...t].slice(0,7).join('')+'…':t;
   const box=n=>{
-    const {x,y}=P[n],t=extra[n]?.join('、');
-    return `<g data-kin="${esc(n)}" tabindex="0"><title>${esc(tipText(n)+(t?'\n關係：'+t:''))}</title><rect x="${x-50}" y="${y-28}" width="100" height="56" rx="8" fill="${col(n)}" stroke="var(--ink)" stroke-width="${n===p?4:0}"/><text x="${x}" y="${y+(t?-4:5)}" text-anchor="middle" font-size="15" fill="#fff">${esc(n)}</text>${t?`<rect x="${x-47}" y="${y+5}" width="94" height="19" rx="6" fill="var(--card)"/><text x="${x}" y="${y+18.5}" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--ink)">${esc(short(t))}</text>`:''}</g>`;
+    const {x,y}=P[n],t=extra[n]?.join('、'),me=n===p,age=ageOf(profile(n)?.fields?.['出生年月日']),sub=t?short(t):age?age+' 歲':'';
+    return `<g data-kin="${esc(n)}" tabindex="0"><title>${esc(tipText(n)+(t?'\n關係：'+t:''))}</title><rect x="${x-50}" y="${y-28}" width="100" height="56" rx="14" fill="${me?col(n):'var(--card)'}" stroke="${me?'var(--sun)':col(n)}" stroke-width="${me?4:2}"/><text x="${x}" y="${y+(sub?-4:5)}" text-anchor="middle" font-size="15" font-weight="700" fill="${me?'#fff':'var(--ink)'}">${esc(n)}</text>${sub?`<rect x="${x-44}" y="${y+5}" width="88" height="18" rx="9" fill="var(--soft)"/><text x="${x}" y="${y+18}" text-anchor="middle" font-size="11.5" fill="var(--ink)">${esc(sub)}</text>`:''}</g>`;
   };
   const lines=links.filter(r=>P[r.a]&&P[r.b]).map(r=>{const A=P[r.a],B=P[r.b];
     if(r.rel==='親子')return `<path d="M${A.x} ${A.y+28}V${B.y-55}H${B.x}V${B.y-28}" fill="none" stroke="var(--indigo)" stroke-width="2"/>`;
@@ -614,11 +647,15 @@ async function saveRel(id,t){
   fam();render();ferr('關係已更新。');
 }
 function fam(){
-  const d=$('#fam'),opts=names().map(n=>`<option value="${esc(n)}">`).join('');
+  if(!pane)return render();
+  const d=$('#fam');
   if(pane==='pick')d.innerHTML=pickPane();
   else if(pane==='group')d.innerHTML=groupPane();
-  else if(!kin)d.innerHTML=addPane();
-  else{
+  else d.innerHTML=addPane();
+  if(!d.open)d.showModal();
+}
+function profilePanel(){
+    const opts=names().map(n=>`<option value="${esc(n)}">`).join('');
     const info=family.find(r=>r.rel==='簡介'&&r.a===kin),mine=family.filter(r=>r.b&&(r.a===kin||r.b===kin));
     const saved=!!(info?.text||Object.values(info?.fields||{}).some(Boolean));
     const bio=editBio===kin?`<div class="box"><div class="row"><input id="newname" value="${esc(kin)}" aria-label="人物姓名"><button id="prename">改名</button></div>
@@ -626,23 +663,19 @@ function fam(){
     <div class="form">${fieldNames().map(f=>(f==='出生地'?'<div id="signbox" class="seg" hidden></div>':'')+(f==='出生年月日'?rocInput(info?.fields?.[f]):`<label>${esc(f)}${f==='性別'?`<select data-f="性別">${['','女','男'].map(o=>`<option value="${o}" ${info?.fields?.['性別']===o?'selected':''}>${o||'未指定'}</option>`).join('')}</select>`:`<input data-f="${esc(f)}" placeholder="${f==='出生地'?'如：新竹縣':f==='排行'?'1 為老大':''}" type="${f==='出生年月日'?'date':'text'}" value="${esc(info?.fields?.[f]||signs(info?.fields?.['出生年月日'])[f])}">`}</label>`)).join('')}</div>
     <label>補充（身分、來歷）<textarea id="pnote" rows="3">${esc(info?info.text:'')}</textarea></label>${mine.length?relList(mine):''}<p><button class="main" id="psave">儲存資料</button> <button id="pcancel">取消</button></p></div>`
       :infoCard(kin,'',saved);
-    const quick=d.querySelector('#quick'),openQuick=quick?.dataset.who===kin&&quick.open;
-    d.innerHTML=`<div class="row"><span style="flex:1">${editBio===kin?`<h2 style="margin:0">編輯 ${esc(kin)}</h2>`:''}</span><button id="close">關閉</button></div>
-    ${bio}
+    const quick=$('#side #quick'),openQuick=quick?.dataset.who===kin&&quick.open;
+    return `${editBio===kin?`<h2>編輯 ${esc(kin)}</h2>`:''}${bio}
     <p id="ferr" role="status"></p>
     ${editBio===kin?'':`<details class="box" id="quick" data-who="${esc(kin)}" ${openQuick?'open':''}><summary>＋ 新增關係</summary>${addBox(opts)}</details>`}
     ${kidBox()}
-    ${hintBox()}
-    <div class="tree">${tree(kin)}</div>${treeNote(kin)}`;
-  }
-  if(!d.open)d.showModal();
+    ${hintBox()}`;
 }
 let editBio='';
-const openFam=n=>{pane='';kin=n;editBio='';fam()};
-const ferr=t=>$('#ferr').textContent=t;
+const openFam=n=>{if(!n){pane='add';return fam()}pane='';$('#fam').close();if(kin!==n)editBio='';kin=who=n;tab='graph';draft=null;render()};
+const ferr=t=>{const x=$($('#fam').open?'#fam #ferr':'#side #ferr');if(x)x.textContent=t};
 async function famClick(t){
   const d=t.dataset;
-  if(d.kin){who=d.kin;openFam(d.kin);return render()}
+  if(d.kin)return openFam(d.kin);
   if(t.id==='close'){editBio='';return $('#fam').close()}
   if(t.id==='pedit'){editBio=kin;return fam()}
   if(t.id==='pcancel'){editBio='';return fam()}
@@ -697,7 +730,7 @@ async function famClick(t){
   if(t.id==='padd'){
     const n=$('#pname').value.trim();if(!n)return ferr('請輸入姓名。');
     if(!names().includes(n)&&!await save('family',{id:uid(),a:n,b:'',rel:'簡介',text:''}))return ferr('儲存失敗。');
-    who=n;openFam(n);
+    grp='';openFam(n);
   }else if(t.id==='psave'){
     if($('[data-f="出生年月日"]')?.dataset.bad)return ferr('出生年月日不完整或不存在，請檢查民國年、月、日。');
     if(!await saveProfile())return ferr('儲存失敗。');
@@ -765,7 +798,7 @@ function mapView(){
   const people=(title,list)=>list.length?`<h3>${title}</h3><div class="row">${list.map(n=>`<button data-who="${esc(n)}">${esc(n)}</button>`).join('')}</div>`:'';
   const here=by[county];
   const detail=!county?'<p><small>點選縣市，查看那裡的人與事。</small></p>':`<h2>${county}</h2>${here&&total(county)?people('在此出生',here.born)+people('在此活動',here.act)+(here.event.length?`<h3>在此發生</h3>${here.event.map(card).join('')}`:''):'<p>這裡還沒有紀錄。</p>'}`;
-  return `<div class="row">${LAYERS.map(([k,l])=>`<button data-layer="${k}" class="${k===layer?'on':''}">${l}</button>`).join('')}</div><svg viewBox="0 0 440 720" style="max-width:440px;display:block;margin:auto">${shapes}${marks}</svg><div class="row">${chips}</div>${detail}${miss.length?`<p><small>尚未對應到縣市：${miss.map(esc).join('、')}</small></p>`:''}`;
+  return `<div class="row">${LAYERS.map(([k,l])=>`<button data-layer="${k}" class="${k===layer?'on':''}">${l}</button>`).join('')}</div><div class="two"><div><svg viewBox="0 0 440 720" style="max-width:440px;display:block;margin:auto">${shapes}${marks}</svg><div class="row">${chips}</div></div><div>${detail}</div></div>${miss.length?`<p><small>尚未對應到縣市：${miss.map(esc).join('、')}</small></p>`:''}`;
 }
 function editor(){
   const d=draft,f=(k,l,type='text')=>`<label>${l}<input id="f_${k}" type="${type}" value="${esc(d[k])}"></label>`;
@@ -793,8 +826,14 @@ function render(){
     ${[...notes].reverse().sort((a,b)=>b.date.localeCompare(a.date)).map(n=>`<article><small>${esc(n.date)}</small><div class="pre">${esc(n.text)}</div><button class="p" data-use="${n.id}">整理入庫</button><button class="p" data-drop="${n.id}">刪除</button></article>`).join('')}`;
   else if(tab==='time')h=timeline();
   else if(tab==='map')h=mapView();
-  else h=groupBar()+graph()+(who&&names().includes(who)?person():'<p><small>點選人物，回溯其事件與話語。</small></p>');
+  else{
+    const sel=names().includes(who);if(!sel)big=false;
+    h=`<div class="split"><aside id="side" data-p="${esc(who)}">${sidePanel()}</aside><div class="stage">${groupBar()}${big?treeBox():graph()}</div></div>`;
+  }
+  const old=$('#side'),top=old?.dataset.p===who?old.scrollTop:0,note=old?.dataset.p===who?$('#side #ferr')?.textContent:'',focus=old?.contains(document.activeElement)?document.activeElement.id:'';
+  $('main').classList.toggle('wide',!draft&&['graph','map','time'].includes(tab));
   $('#view').innerHTML=h;if(draft)refreshPeople();
+  if($('#side')){$('#side').scrollTop=top;if(note)ferr(note);if(focus)$('#side #'+focus)?.focus();fitTree()}
 }
 
 const SUR='陳林黃張李王吳劉蔡楊許鄭謝郭洪曾邱廖賴徐周葉蘇莊呂江何蕭羅高潘簡朱鍾彭游詹胡施沈余趙盧梁顏柯翁魏孫戴范宋鄧杜傅侯曹薛丁卓董唐藍蔣姚馮歐湯姜汪鄒尤龔韓阮袁';
@@ -887,11 +926,14 @@ document.addEventListener('keydown',e=>{
   if(e.key==='Enter'&&!e.isComposing&&['fname','ocustom'].includes(e.target.id)){e.preventDefault();return $('[data-add]').click()}
   if(e.target.id==='q'&&e.key==='Enter'){q=e.target.value;render()}
   const c=e.target.closest('g[data-county]');if(c&&e.key==='Enter'){county=c.dataset.county;return render()}
-  const g=e.target.closest('g[data-who],g[data-kin]');if(g&&e.key==='Enter'){who=g.dataset.who||g.dataset.kin;render();openFam(who)}
+  const g=e.target.closest('g[data-who],g[data-kin]');if(g&&e.key==='Enter'){openFam(g.dataset.who||g.dataset.kin)}
 });
 document.addEventListener('click',async e=>{
+  if(e.target.id==='gsvg'&&who){who='';editBio='';return render()}
   const t=e.target.closest('button,g[data-who],g[data-kin],g[data-county]');if(!t)return;const d=t.dataset;say('');
-  if(t.closest('#fam'))return famClick(t);
+  if($('#side #ferr'))$('#side #ferr').textContent='';
+  if(t.closest('#fam')||(t.closest('#side')&&!d.ptab&&!d.z&&!d.who&&!d.edit))return famClick(t);
+  if(d.z){if(d.z==='big'){big=!big;zoom=0;if(big)ptab='tree';return render()}const k=+$('.ptree svg').dataset.k;zoom=+d.z?Math.min(2,Math.max(.4,k+d.z*.15)):0;return fitTree()}
   if(t.id==='addp')return openFam('');
   if(d.tab){tab=d.tab;draft=null;queue=[]}
   else if(d.mode){mode=d.mode;q=''}
@@ -901,14 +943,14 @@ document.addEventListener('click',async e=>{
   else if(d.star){$('#f_rank').value=d.star;document.querySelectorAll('[data-star]').forEach(b=>b.firstChild.classList.toggle('lit',+b.dataset.star<=+d.star));return}
   else if(draft&&helperClick(t))return;
   else if(d.ptab){ptab=d.ptab}
-  else if(d.kin){who=d.kin}
+  else if(d.kin)return openFam(d.kin);
   else if(d.day){day=d.day}
   else if(d.grp!==undefined){grp=d.grp;who=''}
   else if(t.id==='pick'){pane='pick';return fam()}
   else if(t.id==='gnew')return openGroup('');
   else if(t.id==='gedit')return openGroup(grp);
-  else if(t.id==='all'){who='';grp=''}
-  else if(d.who){if(!groups().find(r=>r.id===grp)?.members.includes(d.who))grp='';who=d.who;tab='graph';draft=null;openFam(who)}
+  else if(t.id==='all'){who='';grp='';editBio=''}
+  else if(d.who){if(!groups().find(r=>r.id===grp)?.members.includes(d.who))grp='';return openFam(d.who)}
   else if(d.edit){found=null;fromNote=null;draft={...events.find(x=>x.id===d.edit)};queue=[];scrollTo(0,0)}
   else if(d.use){noteText=notes.find(n=>n.id===d.use).text;fromNote=d.use;return analyze()}
   else if(d.drop){if(t.textContent!=='確定刪除？'){t.textContent='確定刪除？';return}return remove('notes',d.drop)}
@@ -979,7 +1021,7 @@ function demo(){
     db=user?firestore:null;show(!!user);
     if(!user)return;
     render();
-    const watch=(col,set)=>stops.push(db.collection(col).onSnapshot(s=>{set(s.docs.map(x=>x.data()));if(!draft&&!['note','q'].includes(document.activeElement?.id))render()},e=>say(e.code==='permission-denied'?'這個帳號沒有權限，請檢查 Firestore 規則裡的信箱。':'讀取資料失敗，請重新整理。')));
+    const watch=(col,set)=>stops.push(db.collection(col).onSnapshot(s=>{set(s.docs.map(x=>x.data()));if(!draft&&!editBio&&!document.activeElement?.matches('#note,#q,#side input,#side select'))render()},e=>say(e.code==='permission-denied'?'這個帳號沒有權限，請檢查 Firestore 規則裡的信箱。':'讀取資料失敗，請重新整理。')));
     watch('family',a=>family=a.map(x=>SPOUSE.test(x.rel)?{...x,rel:'配偶'}:x));watch('events',a=>events=a);watch('notes',a=>notes=a);
   });
 })();
