@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>城裡故事</title>
-<meta name="claude:search" content="人物趣事與八卦紀錄網站。可寫每日隨筆，自動比對日期、人名與關鍵字，以月曆、人物關係圖、族群、家族樹與語錄回溯。">
+<meta name="claude:search" content="人物趣事與八卦紀錄網站。可寫每日隨筆，請 AI 整理成事件，以月曆、人物關係圖、族群、家族樹與語錄回溯。">
 <link href="https://fonts.googleapis.com/css2?family=Huninn&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light;--bg:#f3f5f4;--card:#fff;--ink:#17242b;--dim:#66767d;--line:#dde4e3;--indigo:#0f6b73;--on:#fff;--seal:#b73a26;--jade:#2f7562;--soft:#e7f0ef}
@@ -75,6 +75,7 @@ input[type=checkbox]{width:auto;min-height:0}
 .seg i{width:1px;height:22px;background:var(--line);margin:0 4px}
 .form{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:0 10px}
 summary{cursor:pointer;color:var(--indigo);font-weight:700}
+#aiBtn,[data-use]{display:none}
 /* 簡潔風格 */
 :root{color-scheme:light;--bg:#fff;--card:#fff;--ink:#111;--dim:#6b6b6b;--line:#e4e4e4;--indigo:#111;--on:#fff;--seal:#c2391f;--jade:#2f7562;--soft:#f5f5f5}
 @media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0c0c0c;--card:#0c0c0c;--ink:#eee;--dim:#999;--line:#2a2a2a;--indigo:#eee;--on:#0c0c0c;--seal:#ee7b66;--soft:#171717}}
@@ -423,7 +424,7 @@ function cmpAge(a,b){
 }
 function treeNote(p){
   const g=sibsOf(p),unsure=g.some((a,i)=>g.slice(i+1).some(b=>!cmpAge(a,b)));
-  return `<div class="note">藍線：親子　紅線：夫妻　綠虛線：手足　弧線：其他<br>手足由左到右為大到小。${unsure?'（有人缺出生年月日，目前順序僅供參考）':''}<br>點方塊可切換人物。</div>`;
+  return `<div class="note">藍線：親子　紅線：夫妻　綠虛線：手足　弧線：其他<br>${g.length>1?'手足由左到右為大到小。'+(unsure?'（有人缺生日或排行，目前順序僅供參考）':'')+'<br>':''}點方塊可切換人物。</div>`;
 }
 function sibsOf(p){
   const g=[p];
@@ -442,7 +443,7 @@ function signs(v){
   const z=[[120,'水瓶座'],[219,'雙魚座'],[321,'牡羊座'],[420,'金牛座'],[521,'雙子座'],[622,'巨蟹座'],[723,'獅子座'],[823,'處女座'],[923,'天秤座'],[1024,'天蠍座'],[1123,'射手座'],[1222,'摩羯座']].filter(x=>md>=x[0]).pop();
   return {生肖:y?'鼠牛虎兔龍蛇馬羊猴雞狗豬'[((y-4)%12+12)%12]:'',星座:z?z[1]:'摩羯座'};
 }
-const tipText=n=>{const i=profile(n);return [n,...fieldNames().filter(f=>f!=='排行'&&i?.fields?.[f]).map(f=>f+'：'+(f==='出生年月日'?rocText(i.fields[f]):i.fields[f])),i?.text||''].filter(Boolean).join('\n')};
+const tipText=n=>{const i=profile(n);return [n,...fieldNames().filter(f=>i?.fields?.[f]).map(f=>f+'：'+(f==='出生年月日'?rocText(i.fields[f]):i.fields[f])),i?.text||''].filter(Boolean).join('\n')};
 const rocParts=v=>{const m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(v||'');if(!m)return ['','',''];const y=+m[1];return [y>=1912?y-1911:y-1912,+m[2],+m[3]]};
 const rocText=v=>{const [y,m,d]=rocParts(v);return y===''?v||'':(y<0?'民國前'+(-y):'民國'+y)+'年'+m+'月'+d+'日'};
 const rocInput=v=>`<div class="roc"><span>出生年月日（民國）</span><div>${['年','月','日'].map((u,i)=>`<input data-roc="${i}" inputmode="numeric" aria-label="民國出生${u}" placeholder="${u}" value="${rocParts(v)[i]}">`).join('')}</div><input type="hidden" data-f="出生年月日" value="${esc(v)}"></div>`;
@@ -546,7 +547,7 @@ function fam(){
     const saved=!!(info?.text||Object.values(info?.fields||{}).some(Boolean));
     const bio=editBio===kin?`<div class="box"><div class="row"><input id="newname" value="${esc(kin)}" aria-label="人物姓名"><button id="prename">改名</button></div>
     <label><input type="checkbox" id="intext" style="width:auto"> 事件內文的舊名字一起換</label>
-    <div class="form">${fieldNames().map(f=>f==='排行'?`<input type="hidden" data-f="排行" value="${esc(info?.fields?.[f])}">`:(f==='出生地'?'<div id="signbox" class="seg" hidden></div>':'')+(f==='出生年月日'?rocInput(info?.fields?.[f]):`<label>${esc(f)}${f==='性別'?`<select data-f="性別">${['','女','男'].map(o=>`<option value="${o}" ${info?.fields?.['性別']===o?'selected':''}>${o||'未指定'}</option>`).join('')}</select>`:`<input data-f="${esc(f)}" placeholder="${f==='出生地'?'如：新竹縣':f==='排行'?'1 為老大':''}" type="${f==='出生年月日'?'date':'text'}" value="${esc(info?.fields?.[f]||signs(info?.fields?.['出生年月日'])[f])}">`}</label>`)).join('')}</div>
+    <div class="form">${fieldNames().map(f=>(f==='出生地'?'<div id="signbox" class="seg" hidden></div>':'')+(f==='出生年月日'?rocInput(info?.fields?.[f]):`<label>${esc(f)}${f==='性別'?`<select data-f="性別">${['','女','男'].map(o=>`<option value="${o}" ${info?.fields?.['性別']===o?'selected':''}>${o||'未指定'}</option>`).join('')}</select>`:`<input data-f="${esc(f)}" placeholder="${f==='出生地'?'如：新竹縣':f==='排行'?'1 為老大':''}" type="${f==='出生年月日'?'date':'text'}" value="${esc(info?.fields?.[f]||signs(info?.fields?.['出生年月日'])[f])}">`}</label>`)).join('')}</div>
     <label>補充（身分、來歷）<textarea id="pnote" rows="3">${esc(info?info.text:'')}</textarea></label>${mine.some(r=>r.rel==='手足')?`<label>手足連結（點 ✕ 移除）</label><div class="seg">${mine.filter(r=>r.rel==='手足').map(r=>{const o=r.a===kin?r.b:r.a;return `<span class="chip">${esc(o)} <button data-unlink="${r.id}" aria-label="移除與${esc(o)}的手足關係" style="border:0;background:none;padding:0 4px">✕</button></span>`}).join('')}</div>`:''}<p><button class="main" id="psave">儲存資料</button> <button id="pcancel">取消</button></p></div>`
       :infoCard(kin,mine.length?`<div class="seg">${mine.filter(r=>r.rel!=='手足').map(r=>{const o=r.a===kin?r.b:r.a,l=r.rel==='親子'?(r.a===kin?'子女':r.role||'父母'):r.rel==='配偶'?'夫妻':r.rel==='手足'?sibLabel(kin,o):FAM.includes(r.rel)||r.a===kin?r.rel:o+'的'+r.rel+'是本人';return `<span class="chip">${esc(l)}　${esc(o)} <button data-unlink="${r.id}" aria-label="移除與${esc(o)}的關係" style="border:0;background:none;padding:0 4px">✕</button></span>`}).join('')}</div>`:'',saved);
     const quick=d.querySelector('#quick'),openQuick=quick?.dataset.who===kin&&quick.open;
@@ -707,8 +708,8 @@ function render(){
   let h='';
   if(draft)h=editor();
   else if(tab==='notes')h=`<label>今日隨筆<textarea id="note" rows="7" placeholder="今日午後，議事廳中，掌事宣布新規，小玉說：「……」">${esc(noteText)}</textarea></label>
-    <p><button class="main" id="keep">儲存</button></p>
-    ${[...notes].reverse().sort((a,b)=>b.date.localeCompare(a.date)).map(n=>`<article><small>${esc(n.date)}</small><div class="pre">${esc(n.text)}</div><button class="p" data-use="${n.id}">判讀入庫</button><button class="p" data-drop="${n.id}">刪除</button></article>`).join('')}`;
+    <p><button id="keep">儲存並判讀</button> <button class="main" id="aiBtn" ${busy?'disabled':''}>${busy?'史官整理中…':'請 AI 整理入史'}</button></p>
+    ${[...notes].reverse().sort((a,b)=>b.date.localeCompare(a.date)).map(n=>`<article><small>${esc(n.date)}</small><div class="pre">${esc(n.text)}</div><button class="p" data-use="${n.id}">整理入庫</button><button class="p" data-drop="${n.id}">刪除</button></article>`).join('')}`;
   else if(tab==='time')h=timeline();
   else if(tab==='map')h=mapView();
   else h=groupBar()+graph()+(who&&names().includes(who)?person():'<p><small>點選人物，回溯其事件與話語。</small></p>');
@@ -720,41 +721,25 @@ const RELS=['曖昧','單戀','男女朋友','夫妻','分手','朋友','不合'
 let found=null;
 function datesIn(t){return [...t.matchAll(/(?<![\d])(1[0-2]|0?[1-9])[.\/月](3[01]|[12]\d|0?[1-9])(?!\d)日?/g)].map(m=>[+m[1],+m[2]])}
 const iso=(y,[m,d])=>`${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
-// 同一種關係的不同說法
-const WORDS={曖昧:'曖昧',單戀:'單戀|暗戀',男女朋友:'男女朋友|交往|在一起',夫妻:'夫妻|結婚',分手:'分手',不合:'不合|鬧翻|冷戰',吵架:'吵架|爭吵|吵了',師徒:'師徒|拜師',同事:'同事',朋友:'朋友|好友|閨蜜'};
-// 三字姓名也認後兩字，例如「王大明」認「大明」
-const aliases=n=>n.length===3&&SUR.includes(n[0])?[n,n.slice(1)]:[n];
-function quotesIn(text,people){
-  return [...text.matchAll(/「([^」]+)」/g)].map(m=>{
-    const before=text.slice(0,m.index);
-    const hit=people.flatMap(n=>aliases(n).map(a=>[before.lastIndexOf(a),n])).filter(x=>x[0]>=0).sort((a,b)=>b[0]-a[0])[0];
-    return hit&&{who:hit[1],text:m[1]};
-  }).filter(Boolean);
-}
 function analyze(){
   const text=noteText.trim();if(!text)return say('請先寫下隨筆。');
   const y=+today().slice(0,4),ds=datesIn(text);
   let date=today();
   if(ds.length){date=iso(y,ds[0]);if(date>today())date=iso(y-1,ds[0])}
   else if(/前天|昨/.test(text)){const d=new Date();d.setDate(d.getDate()-(/前天/.test(text)?2:1));date=d.toLocaleDateString('sv')}
-  const known=names().filter(n=>aliases(n).some(a=>text.includes(a)));
-  const stop='[^給說的傳和跟與在是他她我要去看問叫對把被了很有也都就會到不，。、！？：「」\\s\\d]';
-  const cand=[...new Set([...text.matchAll(new RegExp(`[${SUR}]${stop}{1,2}|[小阿]${stop}`,'g'))].map(m=>m[0]))]
-    .filter(n=>!['小事','小心','小時','阿姨'].includes(n)&&!known.some(k=>k.includes(n)||n.includes(k)));
-  const rel=Object.keys(WORDS).find(k=>new RegExp(WORDS[k]).test(text))||'';
+  const known=names().filter(n=>text.includes(n));
+  const cand=[...new Set([...text.matchAll(new RegExp(`[${SUR}][^給說的傳和跟與在是他她我要去看問叫對把被了很有也都就會到不，。、！？：「」\\s\\d]{1,2}`,'g'))].map(m=>m[0]))].filter(n=>!known.some(k=>k.includes(n)||n.includes(k)));
+  const all=[...known,...cand];
+  const speaker=i=>known.map(n=>[text.lastIndexOf(n,i),n]).filter(x=>x[0]>=0).sort((a,b)=>b[0]-a[0])[0]?.[1];
+  const quotes=[...text.matchAll(/「([^」]+)」/g)].map(m=>({who:speaker(m.index),text:m[1]})).filter(x=>x.who);
+  const rel=RELS.find(r=>text.includes(r))||'';
   const links=rel&&known.length===2?[{a:known[0],b:known[1],type:rel}]:[];
   const title=text.replace(/^[\d.\/月日\s]+/,'').split(/[，。！？\n]/)[0].slice(0,24);
   const later=ds.slice(1).map(x=>{let d=iso(+date.slice(0,4),x);if(d<date)d=iso(+date.slice(0,4)+1,x);return d});
   found={cand,rel,later,text};
-  draft={...blank(),date,title,detail:text,people:known,quotes:quotesIn(text,known),links};
+  draft={...blank(),date,title,detail:text,people:known,quotes,links};
   queue=[];render();scrollTo(0,0);
-}
-// 加入新人名後，重新帶入關係與話語
-function refill(){
-  refreshPeople();
-  const p=peopleNow(),l=$('#f_links'),qs=$('#f_quotes');
-  if(found?.rel&&p.length===2&&!l.value.trim())l.value=p[0]+'-'+p[1]+'：'+found.rel;
-  if(found&&!qs.value.trim())qs.value=quotesIn(found.text,p).map(x=>x.who+'：'+x.text).join('\n');
+  return all;
 }
 const peopleNow=()=>$('#f_people').value.split(/[、,，]/).map(x=>x.trim()).filter(Boolean);
 function helper(d){
@@ -762,7 +747,6 @@ function helper(d){
   const chips=(found?.cand||[]).map(n=>`<button data-cand="${esc(n)}" aria-pressed="${ppl.includes(n)}">${esc(n)}</button>`).join('');
   return `<div class="box">${found?`<b>請確認判讀結果</b>`:''}
   ${chips?`<p><small>尚未建檔的人名，點選即建立：</small></p><div class="seg">${chips}</div>`:''}
-  <label>找不到的人名</label><div class="row"><input id="nname" aria-label="新的人名" placeholder="輸入姓名"><button id="nadd">加入</button></div>
   <label>關係</label><div class="row"><select id="la" class="pp" aria-label="甲">${opts}</select><select id="lb" class="pp" aria-label="乙">${opts}</select><input id="lt" list="rels" placeholder="關係" value="${esc(found?.rel)}"><button id="ladd">加入</button></div><datalist id="rels">${RELS.map(r=>`<option value="${r}">`).join('')}</datalist>
   <label>關鍵話語</label><div class="row"><select id="qw" class="pp" aria-label="誰說的">${opts}</select><input id="qt" placeholder="說了什麼"><button id="qadd">加入</button></div>
   ${(found?.later||[]).map(x=>`<p><button data-later="${x}">另建 ${x} 的行程</button></p>`).join('')}</div>`;
@@ -770,8 +754,7 @@ function helper(d){
 const refreshPeople=()=>{const o=peopleNow().map(n=>`<option>${esc(n)}</option>`).join('');document.querySelectorAll('.pp').forEach((x,i)=>{const v=x.value;x.innerHTML=o;x.value=v;if(!x.value)x.selectedIndex=0});const la=$('#la'),lb=$('#lb');if(lb&&lb.value===la.value&&lb.length>1)lb.selectedIndex=la.selectedIndex?0:1};
 function helperClick(t){
   const d=t.dataset,add=(id,line)=>{const a=$(id);a.value=[a.value.trim(),line].filter(Boolean).join('\n')};
-  if(d.cand){const p=peopleNow(),on=!p.includes(d.cand);$('#f_people').value=(on?[...p,d.cand]:p.filter(x=>x!==d.cand)).join('、');t.setAttribute('aria-pressed',on);refill();return true}
-  if(t.id==='nadd'){const n=$('#nname').value.trim();if(!n||/[、,，：:\-－—]/.test(n))say('請輸入一個不含符號的人名。');else{$('#f_people').value=[...new Set([...peopleNow(),n])].join('、');$('#nname').value='';refill()}return true}
+  if(d.cand){const p=peopleNow(),on=!p.includes(d.cand);$('#f_people').value=(on?[...p,d.cand]:p.filter(x=>x!==d.cand)).join('、');t.setAttribute('aria-pressed',on);refreshPeople();const q=peopleNow(),l=$('#f_links');if(found?.rel&&q.length===2&&!l.value.trim())l.value=q[0]+'-'+q[1]+'：'+found.rel;return true}
   if(t.id==='ladd'){const a=$('#la').value,b=$('#lb').value,r=$('#lt').value.trim();if(!a||!b||a===b||!r)say('請選兩位不同的人並填關係。');else add('#f_links',a+'-'+b+'：'+r);return true}
   if(t.id==='qadd'){const w=$('#qw').value,q=$('#qt').value.trim();if(!w||!q)say('請選說話的人並填內容。');else{add('#f_quotes',w+'：'+q);$('#qt').value=''}return true}
   if(d.later){queue.push({...blank(),date:d.later,title:'行程：'+found.text.split(/[，。！？\n]/).find(x=>x.includes(String(+d.later.slice(5,7))+'/')||x.includes(String(+d.later.slice(5,7))+'.'))?.trim(),detail:found.text,people:peopleNow()});t.disabled=true;t.textContent='已排入，存完這筆接著確認';return true}
@@ -779,6 +762,25 @@ function helperClick(t){
 }
 document.addEventListener('change',e=>{if(e.target.id==='f_people')refreshPeople()});
 const blank=()=>({id:uid(),date:today(),time:'',place:'',title:'',detail:'',mood:'',rank:'',people:[],quotes:[],links:[],cause:''});
+
+async function organize(){
+  if(!noteText.trim())return say('請先寫下隨筆。');
+  if(!ai)return say('此處無法使用 AI，請用「軼事」手動記錄。');
+  busy=true;say('');render();
+  const prompt=`你是史官。把隨筆整理成事件，只記隨筆中明確寫到的事，不可杜撰；話語須照原文。今天是${today()}。
+已有人物（同一人請沿用原名）：${names().join('、')||'無'}
+所有文字一律使用繁體中文。只回傳 JSON 陣列，每項：{"title","date":"YYYY-MM-DD","time":"HH:MM或空","place","rank":"大事或小事","detail","mood":"人心反應，未寫則空","people":[],"quotes":[{"who","text"}],"links":[{"a","b","type":"簡短關係"}]}
+隨筆：
+${noteText}`;
+  try{
+    const out=await ai.json(prompt);
+    const items=list(Array.isArray(out)?out:out&&out.events);
+    queue=items.map(x=>({...blank(),...x,id:uid()}));
+    draft=queue.shift()||null;
+    if(!draft)say('沒有整理出事件，請寫得具體些。');
+  }catch(e){say(e.code==='rate_limited'?'AI 使用次數暫達上限，請稍後再試。':'AI 整理失敗，隨筆仍在，請再試一次。')}
+  busy=false;render();
+}
 
 document.addEventListener('input',e=>{if(e.target.id==='note')noteText=e.target.value;
   if(e.target.id==='gfilter')document.querySelectorAll('[data-row]').forEach(r=>r.style.display=r.dataset.row.includes(e.target.value.trim())?'':'none')});
@@ -830,7 +832,8 @@ document.addEventListener('click',async e=>{
   else if(d.use){noteText=notes.find(n=>n.id===d.use).text;fromNote=d.use;return analyze()}
   else if(d.drop){if(t.textContent!=='確定刪除？'){t.textContent='確定刪除？';return}return remove('notes',d.drop)}
   else if(t.id==='new'){draft=blank();queue=[];found=null;fromNote=null}
-    else if(t.id==='keep'){fromNote=null;return analyze()}
+  else if(t.id==='aiBtn'){fromNote=null;return organize()}
+  else if(t.id==='keep'){fromNote=null;return analyze()}
   else if(t.id==='skip'){draft=queue.shift()||null}
   else if(t.id==='del'){if(t.textContent!=='確定刪除？'){t.textContent='確定刪除？';return}const id=draft.id;draft=null;return remove('events',id)}
   else if(t.id==='ok'){
