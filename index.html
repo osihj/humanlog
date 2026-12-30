@@ -223,6 +223,10 @@ dialog>.row:first-child{margin:0 0 8px}
 .ptabs{margin:12px 0 8px;gap:6px}
 .ptabs button{font-size:.9rem}
 dialog .tree{margin:8px 0}
+.who dl>div:has(dd:only-of-type) dd{overflow-wrap:anywhere}
+.roc{margin-top:10px;color:var(--dim);font-size:.9rem;min-width:0}
+.roc>div{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:3px}
+.roc input{padding-left:2px;padding-right:2px;text-align:center}
 </style>
 </head>
 <body>
@@ -405,8 +409,25 @@ function person(){
   return `${card1}<div class="ptabs" role="tablist">${tabs.map(([k,l])=>`<button role="tab" aria-selected="${k===ptab}" data-ptab="${k}">${l}${k==='story'?`（${mine.length}）`:''}</button>`).join('')}</div><div class="pbody">${body}</div>`;
 }
 
-const FAM=['親子','配偶','手足'],BASE=['出生年月日','生肖','星座','出生地','身高','體重','人物性格','活動地點'];
-const fieldNames=()=>[...new Set([...BASE,...family.filter(r=>r.rel==='欄位').map(r=>r.text)])];
+const FAM=['親子','配偶','手足'],BASE=['出生年月日','生肖','星座','出生地','身高','體重','性別','排行','人物性格'];
+const fieldNames=()=>[...new Set([...BASE,...family.filter(r=>r.rel==='欄位').map(r=>r.text)])].filter(f=>f!=='活動地點');
+// 長幼：兩人都有「排行」就比排行，否則比生日；負數代表 a 較年長
+function cmpAge(a,b){
+  const x=profile(a)?.fields||{},y=profile(b)?.fields||{},m=+x['排行'],n=+y['排行'];
+  if(m&&n)return m-n;
+  const d=x['出生年月日'],e=y['出生年月日'];
+  return d&&e?d.localeCompare(e):0;
+}
+function sibsOf(p){
+  const g=[p];
+  for(const n of g)family.forEach(r=>{if(r.rel!=='手足')return;const o=r.a===n?r.b:r.b===n?r.a:'';if(o&&!g.includes(o))g.push(o)});
+  return g.sort(cmpAge);
+}
+function sibLabel(me,o){
+  const c=cmpAge(o,me),g=profile(o)?.fields?.['性別'];
+  if(!c)return '手足';
+  return g==='女'?(c<0?'姊姊':'妹妹'):g==='男'?(c<0?'哥哥':'弟弟'):(c<0?'年長手足':'年幼手足');
+}
 function signs(v){
   const d=new Date(v+'T12:00:00');if(!v||isNaN(d)||d.getFullYear()<1900)return {};
   const y=+new Intl.DateTimeFormat('en-u-ca-chinese',{year:'numeric'}).formatToParts(d).find(x=>x.type==='relatedYear')?.value;
@@ -414,7 +435,10 @@ function signs(v){
   const z=[[120,'水瓶座'],[219,'雙魚座'],[321,'牡羊座'],[420,'金牛座'],[521,'雙子座'],[622,'巨蟹座'],[723,'獅子座'],[823,'處女座'],[923,'天秤座'],[1024,'天蠍座'],[1123,'射手座'],[1222,'摩羯座']].filter(x=>md>=x[0]).pop();
   return {生肖:y?'鼠牛虎兔龍蛇馬羊猴雞狗豬'[((y-4)%12+12)%12]:'',星座:z?z[1]:'摩羯座'};
 }
-const tipText=n=>{const i=profile(n);return [n,...fieldNames().filter(f=>i?.fields?.[f]).map(f=>f+'：'+i.fields[f]),i?.text||''].filter(Boolean).join('\n')};
+const tipText=n=>{const i=profile(n);return [n,...fieldNames().filter(f=>i?.fields?.[f]).map(f=>f+'：'+(f==='出生年月日'?rocText(i.fields[f]):i.fields[f])),i?.text||''].filter(Boolean).join('\n')};
+const rocParts=v=>{const m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(v||'');if(!m)return ['','',''];const y=+m[1];return [y>=1912?y-1911:y-1912,+m[2],+m[3]]};
+const rocText=v=>{const [y,m,d]=rocParts(v);return y===''?v||'':(y<0?'民國前'+(-y):'民國'+y)+'年'+m+'月'+d+'日'};
+const rocInput=v=>`<div class="roc"><span>出生年月日（民國）</span><div>${['年','月','日'].map((u,i)=>`<input data-roc="${i}" inputmode="numeric" aria-label="民國出生${u}" placeholder="${u}" value="${rocParts(v)[i]}">`).join('')}</div><input type="hidden" data-f="出生年月日" value="${esc(v)}"></div>`;
 function ageOf(v){
   const d=new Date(v+'T00:00:00');if(!v||isNaN(d))return '';
   const a=(new Date(today()+'T00:00:00')-d)/31556952000;
@@ -423,7 +447,7 @@ function ageOf(v){
 function infoCard(n,rels,saved){
   const i=profile(n),auto=signs(i?.fields?.['出生年月日']);
   const val=f=>i?.fields?.[f]||auto[f],sx=[val('生肖'),val('星座')].filter(Boolean).join('／');
-  const facts=[['出生年月日',val('出生年月日')],['生肖／星座',sx],['出生地',val('出生地')],...fieldNames().filter(f=>!['出生年月日','生肖','星座','出生地'].includes(f)).map(f=>[f,val(f)])].filter(x=>x[1]).map(([f,v])=>`<div><dt>${esc(f)}</dt><dd>${esc(v)}</dd></div>`).join('');
+  const facts=[['出生年月日',rocText(val('出生年月日'))],['生肖／星座',sx],['出生地',val('出生地')],['手足（由長到幼）',sibsOf(n).length>1?sibsOf(n).map(x=>x===n?x+'（本人）':x+'（'+sibLabel(n,x)+'）').join('、'):''],...fieldNames().filter(f=>!['出生年月日','生肖','星座','出生地'].includes(f)).map(f=>[f,val(f)])].filter(x=>x[1]).map(([f,v])=>`<div><dt>${esc(f)}</dt><dd>${esc(v)}</dd></div>`).join('');
   return `<section class="who"><header class="whohead"><span class="face" style="background:${col(n)}">${esc([...n].slice(-2).join(''))}</span><div><strong>${esc(n)}</strong>${i?.text?`<p class="pre">${esc(i.text)}</p>`:''}</div>${ageOf(i?.fields?.['出生年月日'])?`<span class="age"><b>${ageOf(i.fields['出生年月日'])}</b> 歲</span>`:''}</header>
   ${facts?`<dl>${facts}</dl>`:'<p><small>尚未建立人物資料。</small></p>'}${rels}
   <button id="pedit">${saved?'編輯資料':'＋建立人物資料'}</button></section>`;
@@ -451,7 +475,7 @@ function tree(p){
   rows.forEach((row,i)=>{
     const key=n=>{const x=links.filter(r=>r.rel==='親子'&&r.b===n&&P[r.a]).map(r=>P[r.a].x);return x.length?x.reduce((a,b)=>a+b)/x.length:W/2};
     const order=[];
-    [...row].sort((a,b)=>key(a)-key(b)).forEach(n=>{
+    [...row].sort((a,b)=>key(a)-key(b)||cmpAge(a,b)).forEach(n=>{
       if(!order.includes(n))order.push(n);
       links.forEach(r=>{if(r.rel!=='配偶'||(r.a!==n&&r.b!==n))return;const o=r.a===n?r.b:r.a;if(row.includes(o)&&!order.includes(o))order.push(o)});
     });
@@ -515,9 +539,9 @@ function fam(){
     const saved=!!(info?.text||Object.values(info?.fields||{}).some(Boolean));
     const bio=editBio===kin?`<div class="box"><div class="row"><input id="newname" value="${esc(kin)}" aria-label="人物姓名"><button id="prename">改名</button></div>
     <label><input type="checkbox" id="intext" style="width:auto"> 事件內文的舊名字一起換</label>
-    <div class="form">${fieldNames().map(f=>`<label>${esc(f)}<input data-f="${esc(f)}" placeholder="${f==='出生地'?'如：新竹縣':f==='活動地點'?'可多個，如：新竹市、台中':''}" type="${f==='出生年月日'?'date':'text'}" value="${esc(info?.fields?.[f]||signs(info?.fields?.['出生年月日'])[f])}"></label>`).join('')}</div>
+    <div class="form">${fieldNames().map(f=>f==='出生年月日'?rocInput(info?.fields?.[f]):`<label>${esc(f)}${f==='性別'?`<select data-f="性別">${['','女','男'].map(o=>`<option value="${o}" ${info?.fields?.['性別']===o?'selected':''}>${o||'未指定'}</option>`).join('')}</select>`:`<input data-f="${esc(f)}" placeholder="${f==='出生地'?'如：新竹縣':f==='排行'?'1 為老大':''}" type="${f==='出生年月日'?'date':'text'}" value="${esc(info?.fields?.[f]||signs(info?.fields?.['出生年月日'])[f])}">`}</label>`).join('')}</div>
     <label>補充（身分、來歷）<textarea id="pnote" rows="3">${esc(info?info.text:'')}</textarea></label><p><button class="main" id="psave">儲存資料</button> <button id="pcancel">取消</button></p></div>`
-      :infoCard(kin,mine.length?`<div class="seg">${mine.map(r=>{const o=r.a===kin?r.b:r.a,l=r.rel==='親子'?(r.a===kin?'子女':r.role||'父母'):r.rel==='配偶'?'夫妻':FAM.includes(r.rel)||r.a===kin?r.rel:o+'的'+r.rel+'是本人';return `<span class="chip">${esc(l)}　${esc(o)} <button data-unlink="${r.id}" aria-label="移除與${esc(o)}的關係" style="border:0;background:none;padding:0 4px">✕</button></span>`}).join('')}</div>`:'',saved);
+      :infoCard(kin,mine.length?`<div class="seg">${mine.map(r=>{const o=r.a===kin?r.b:r.a,l=r.rel==='親子'?(r.a===kin?'子女':r.role||'父母'):r.rel==='配偶'?'夫妻':r.rel==='手足'?sibLabel(kin,o):FAM.includes(r.rel)||r.a===kin?r.rel:o+'的'+r.rel+'是本人';return `<span class="chip">${esc(l)}　${esc(o)} <button data-unlink="${r.id}" aria-label="移除與${esc(o)}的關係" style="border:0;background:none;padding:0 4px">✕</button></span>`}).join('')}</div>`:'',saved);
     const quick=d.querySelector('#quick'),openQuick=quick?.dataset.who===kin&&quick.open;
     d.innerHTML=`<div class="row"><span style="flex:1">${editBio===kin?`<h2 style="margin:0">編輯 ${esc(kin)}</h2>`:''}</span><button id="close">關閉</button></div>
     ${bio}
@@ -588,6 +612,7 @@ async function famClick(t){
     if(!names().includes(n)&&!await save('family',{id:uid(),a:n,b:'',rel:'簡介',text:''}))return ferr('儲存失敗。');
     who=n;openFam(n);
   }else if(t.id==='psave'){
+    if($('[data-f="出生年月日"]')?.dataset.bad)return ferr('出生年月日不完整或不存在，請檢查民國年、月、日。');
     if(!await saveProfile())return ferr('儲存失敗。');
     editBio='';fam();ferr('已儲存。');
   }else{
@@ -634,9 +659,12 @@ const countiesIn=text=>{const t=(text||'').replace(/台/g,'臺');return TW.map(c
 function mapView(){
   const by={},miss=[],on=k=>layer==='all'||layer===k;
   const slot=c=>by[c]=by[c]||{event:[],born:[],act:[]};
-  if(on('event'))sorted().forEach(e=>{const c=countyOf(e);if(c)slot(c).event.push(e);else miss.push(e.title)});
+  sorted().forEach(e=>{const c=countyOf(e);if(!c){if(layer!=='born')miss.push(e.title);return}
+    if(on('event'))slot(c).event.push(e);
+    if(on('act'))list(e.people).forEach(n=>{const a=slot(c).act;if(!a.includes(n))a.push(n)});
+  });
   names().forEach(n=>{const f=profile(n)?.fields||{};
-    [['born','出生地'],['act','活動地點']].forEach(([k,label])=>{
+    [['born','出生地']].forEach(([k,label])=>{
       if(!on(k)||!f[label])return;
       const cs=countiesIn(f[label]);
       cs.forEach(c=>slot(c)[k].push(n));
@@ -703,9 +731,13 @@ ${noteText}`;
 document.addEventListener('input',e=>{if(e.target.id==='note')noteText=e.target.value;
   if(e.target.id==='gfilter')document.querySelectorAll('[data-row]').forEach(r=>r.style.display=r.dataset.row.includes(e.target.value.trim())?'':'none')});
 document.addEventListener('change',e=>{if(e.target.id==='gsel'){grp=e.target.value;who='';render()}});
-document.addEventListener('change',e=>{
-  if(e.target.dataset.f!=='出生年月日')return;
-  Object.entries(signs(e.target.value)).forEach(([k,v])=>{const i=document.querySelector(`[data-f="${k}"]`);if(i&&v)i.value=v});
+document.addEventListener('input',e=>{
+  if(e.target.dataset.roc===undefined)return;
+  const box=e.target.closest('.roc'),h=box.querySelector('[data-f]'),[y,m,d]=[...box.querySelectorAll('[data-roc]')].map(i=>i.value.trim());
+  const year=+y<0?1912+(+y):1911+(+y),iso=`${year}-${String(+m).padStart(2,'0')}-${String(+d).padStart(2,'0')}`,t=new Date(iso+'T00:00:00Z');
+  const ok=+y&&+m&&+d&&!isNaN(t)&&t.toISOString().slice(0,10)===iso;
+  h.value=ok?iso:'';h.dataset.bad=!ok&&(y||m||d)?'1':'';
+  if(ok)Object.entries(signs(iso)).forEach(([k,v])=>{const i=document.querySelector(`[data-f="${k}"]`);if(i&&v)i.value=v});
 });
 document.addEventListener('keydown',e=>{
   if(e.key==='Enter'&&!e.isComposing&&['fname','ocustom'].includes(e.target.id)){e.preventDefault();return $('[data-add]').click()}
