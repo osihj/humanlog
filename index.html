@@ -422,7 +422,8 @@ function ageOf(v){
 }
 function infoCard(n,rels,saved){
   const i=profile(n),auto=signs(i?.fields?.['出生年月日']);
-  const facts=fieldNames().map(f=>[f,i?.fields?.[f]||auto[f]]).filter(x=>x[1]).map(([f,v])=>`<div><dt>${esc(f)}</dt><dd>${esc(v)}</dd></div>`).join('');
+  const val=f=>i?.fields?.[f]||auto[f],sx=[val('生肖'),val('星座')].filter(Boolean).join('／');
+  const facts=[['出生年月日',val('出生年月日')],['生肖／星座',sx],['出生地',val('出生地')],...fieldNames().filter(f=>!['出生年月日','生肖','星座','出生地'].includes(f)).map(f=>[f,val(f)])].filter(x=>x[1]).map(([f,v])=>`<div><dt>${esc(f)}</dt><dd>${esc(v)}</dd></div>`).join('');
   return `<section class="who"><header class="whohead"><span class="face" style="background:${col(n)}">${esc([...n].slice(-2).join(''))}</span><div><strong>${esc(n)}</strong>${i?.text?`<p class="pre">${esc(i.text)}</p>`:''}</div>${ageOf(i?.fields?.['出生年月日'])?`<span class="age"><b>${ageOf(i.fields['出生年月日'])}</b> 歲</span>`:''}</header>
   ${facts?`<dl>${facts}</dl>`:'<p><small>尚未建立人物資料。</small></p>'}${rels}
   <button id="pedit">${saved?'編輯資料':'＋建立人物資料'}</button></section>`;
