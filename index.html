@@ -1,0 +1,584 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>史館</title>
+<meta name="claude:search" content="人物趣事與八卦紀錄網站。可寫每日隨筆，請 AI 整理成事件，以月曆、人物關係圖、族群、家族樹與語錄回溯。">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#eef0ea;--card:#fafbf7;--ink:#1c2430;--dim:#616a70;--line:#c5cbc2;--indigo:#223a5e;--on:#f4f1e6;--seal:#b3321f;--jade:#2f7562;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#111a28;--card:#1a2536;--ink:#e6e4da;--dim:#9da6b2;--line:#34445c;--indigo:#8fb0dd;--on:#101826;--seal:#e5705c;--jade:#6fc0a6}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#111a28;--card:#1a2536;--ink:#e6e4da;--dim:#9da6b2;--line:#34445c;--indigo:#8fb0dd;--on:#101826;--seal:#e5705c;--jade:#6fc0a6}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.75 "Noto Serif TC","PMingLiU",serif}
+main{max-width:760px;margin:auto;padding:16px}
+h1{font-size:2.2rem;font-weight:900;letter-spacing:.3em;margin:8px 0;border-bottom:4px double var(--seal);color:var(--indigo)}
+h2{font-size:1.2rem;margin:22px 0 8px}
+nav{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}
+button,input,textarea,select{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:3px;padding:6px 12px}
+input,textarea,select{width:100%}
+button{cursor:pointer}
+button.on,button.main{background:var(--indigo);border-color:var(--indigo);color:var(--on)}
+:focus-visible{outline:2px solid var(--seal)}
+label{display:block;margin-top:8px;color:var(--dim);font-size:.9rem}
+article{border-left:3px solid var(--indigo);background:var(--card);padding:8px 14px;margin:0 0 14px}
+article.big{border-color:var(--seal);border-left-width:8px}
+small{color:var(--dim)}
+.p{padding:0 8px;margin:2px;color:var(--jade)}
+blockquote{margin:6px 0;border-left:2px solid var(--seal);padding-left:10px}
+svg{width:100%;height:auto;background:var(--card);border:1px solid var(--line)}
+svg g{cursor:pointer}
+#msg{color:var(--seal)}
+.pre{white-space:pre-wrap}
+:root:root{--indigo:#00727f}
+@media(prefers-color-scheme:dark){:root:root:not([data-theme=light]){--indigo:#4fd0d8}}
+:root:root[data-theme=dark]{--indigo:#4fd0d8}
+h2,h3{color:var(--indigo)}
+h3{margin:2px 0;font-size:1.15rem}
+article{border:1px solid var(--line);border-left:6px solid var(--indigo);border-radius:6px;padding:12px 16px}
+.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:8px 0}
+.row input{flex:1;min-width:160px}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-top:1px solid var(--line);border-left:1px solid var(--line);background:var(--card)}
+.cal>*{border:0;border-right:1px solid var(--line);border-bottom:1px solid var(--line);border-radius:0;min-width:0}
+.cal>b{text-align:center;color:var(--indigo)}
+.cal>button{min-height:84px;padding:2px;display:flex;flex-direction:column;align-items:stretch;gap:2px;font-size:.75rem;line-height:1.5}
+.cal>button.sel{box-shadow:inset 0 0 0 3px var(--indigo)}
+.cal .today{color:var(--seal);font-weight:900}
+.ev{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;border-radius:3px;padding:0 3px;color:#fff;text-align:left}
+.chip{border:2px solid;border-radius:20px;padding:0 12px}
+dialog{width:min(720px,94vw);max-height:90vh;background:var(--card);color:var(--ink);border:2px solid var(--indigo);border-radius:8px}
+dialog::backdrop{background:#0008}
+dialog .tree{overflow-x:auto}
+dialog svg{display:block;margin:auto;max-width:none}
+dialog .row select{width:auto}
+.row label.chip{display:inline-flex;align-items:center;gap:8px;margin:0;padding:4px 14px;color:var(--ink);cursor:pointer}
+.row label.chip input{flex:none;min-width:0;width:18px;height:18px;margin:0}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:8px 0;font-size:.95rem}
+.bar select{width:auto;max-width:12em}
+.bar .sp{flex:1}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;max-height:55vh;overflow:auto;margin:8px 0}
+.grid button{display:flex;align-items:center;gap:8px;text-align:left}
+.dot{width:12px;height:12px;border-radius:50%;flex:none}
+.legend{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;font-size:.85rem;margin:6px 0}
+.legend i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:5px}
+.box{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:10px 0}
+.seg{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.seg button{border-radius:20px;padding:4px 14px}
+.seg button[aria-pressed=true]{background:var(--indigo);border-color:var(--indigo);color:var(--on)}
+.seg i{width:1px;height:22px;background:var(--line);margin:0 4px}
+.form{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:0 10px}
+summary{cursor:pointer;color:var(--indigo);font-weight:700}
+.box .row{margin:8px 0 0}
+[hidden]{display:none!important}
+#aiBtn,[data-use]{display:none}
+</style>
+</head>
+<body>
+<main>
+<h1>八卦圖</h1>
+<div class="row"><span id="user"></span><button id="login" class="main" hidden>用 Google 登入</button><button id="logout" hidden>登出</button></div>
+<nav id="nav"></nav>
+<div id="msg" role="status"></div>
+<div id="view"></div>
+</main>
+<dialog id="fam" aria-label="家族關係"></dialog>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const today=()=>new Date().toLocaleDateString('sv');
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const list=v=>Array.isArray(v)?v:[];
+let db=null,ai=null,events=[],notes=[],tab='notes',who='',q='',draft=null,queue=[],fromNote=null,busy=false,noteText='';
+const say=t=>$('#msg').textContent=t;
+let mode='cal',month=today().slice(0,7),day=today();
+const COLORS=['#b5524a','#3d6f99','#4a7c59','#7a5c94','#a8662c','#2f7b82','#a35478','#7d6450','#67752f','#55639c'];
+const col=n=>{const i=names().sort().indexOf(n);return i<0?'#607080':COLORS[i%COLORS.length]};
+const relColor=t=>/敵|仇|爭|怨|對立|衝突|不滿|罰|忌/.test(t)?'#c0453a':/配偶|手足|親子|夫|妻|兄|弟|姊|妹/.test(t)?'#a86f12':/友|戀|盟|愛|信|支持|幫|合作/.test(t)?'#2f8a5b':/令|上司|下屬|主管|師|徒|指示/.test(t)?'#7e57a8':'#6f7d89';
+
+function timeline(){
+  const bar=`<div class="row"><button data-mode="cal" class="${mode==='cal'&&!q?'on':''}">月曆</button><button data-mode="list" class="${mode==='list'||q?'on':''}">列表</button><input id="q" aria-label="搜尋" placeholder="搜尋人物、地點、話語，按 Enter" value="${esc(q)}"></div>`;
+  if(q||mode==='list')return bar+(sorted().filter(e=>JSON.stringify(e).toLowerCase().includes(q.toLowerCase())).map(card).join('')||'<p>查無紀錄。</p>');
+  const [y,m]=month.split('-').map(Number),first=new Date(y,m-1,1).getDay(),days=new Date(y,m,0).getDate();
+  let cells='日一二三四五六'.split('').map(w=>`<b>${w}</b>`).join('')+'<span></span>'.repeat(first);
+  for(let i=1;i<=days;i++){
+    const d=month+'-'+String(i).padStart(2,'0'),es=sorted().filter(e=>e.date===d);
+    cells+=`<button data-day="${d}" class="${d===day?'sel':''}"><span class="${d===today()?'today':''}">${i}</span>${es.slice(0,3).map(e=>`<span class="ev" style="background:${col(list(e.people)[0])}">${e.rank==='大事'?'★':''}${esc(e.title)}</span>`).join('')}${es.length>3?`<span>還有 ${es.length-3} 件</span>`:''}</button>`;
+  }
+  const picked=sorted().filter(e=>e.date===day);
+  return bar+`<div class="row"><button data-mv="-1" aria-label="上個月">‹</button><h2 style="margin:0">${y} 年 ${m} 月</h2><button data-mv="1" aria-label="下個月">›</button><button data-mv="0">今天</button></div><div class="cal">${cells}</div><p><small>顏色代表事件的第一位人物，★ 為大事。</small></p><h2>${esc(day)}</h2>${picked.map(card).join('')||'<p>這天沒有紀錄。</p>'}`;
+}
+const sorted=()=>[...events].sort((a,b)=>(a.date+(a.time||'')).localeCompare(b.date+(b.time||'')));
+let family=[],kin='';
+const names=()=>[...new Set([...family.flatMap(r=>[r.a,r.b]),...events.flatMap(e=>[...list(e.people),...list(e.quotes).map(x=>x.who),...list(e.links).flatMap(l=>[l.a,l.b])])])].filter(Boolean);
+
+async function save(col,item){
+  try{ if(db) await db.doc(col+'/'+item.id).set(item); }catch(e){say('儲存失敗，請稍後再試。');return false}
+  const arr={events,notes,family}[col],i=arr.findIndex(x=>x.id===item.id);
+  i<0?arr.push(item):arr[i]=item; return true;
+}
+async function remove(col,id){
+  try{ if(db) await db.doc(col+'/'+id).delete(); }catch(e){return say('刪除失敗。')}
+  if(col==='family')family=family.filter(x=>x.id!==id); else if(col==='events')events=events.filter(x=>x.id!==id); else notes=notes.filter(x=>x.id!==id);
+  render();
+}
+
+function card(e){
+  const cause=events.find(x=>x.id===e.cause),next=events.filter(x=>x.cause===e.id);
+  return `<article style="border-left-color:${col(list(e.people)[0])}"><h3>${e.rank==='大事'?'★ ':''}${esc(e.title)}</h3><small>${esc(e.date)} ${esc(e.time)}　${esc(e.place)}　${esc(e.rank)}</small>
+  <div class="pre">${esc(e.detail)}</div>
+  ${e.mood?`<div><small>人心：${esc(e.mood)}</small></div>`:''}
+  ${list(e.quotes).map(x=>`<blockquote>${esc(x.who)}：「${esc(x.text)}」</blockquote>`).join('')}
+  ${cause?`<small>起因：${esc(cause.date)} ${esc(cause.title)}</small><br>`:''}
+  ${next.length?`<small>後續：${next.map(n=>esc(n.title)).join('、')}</small><br>`:''}
+  ${list(e.people).map(n=>`<button class="p chip" style="color:var(--ink);border-color:${col(n)}" data-who="${esc(n)}">${esc(n)}</button>`).join('')}
+  <button class="p" data-edit="${e.id}">修改</button></article>`;
+}
+
+let grp='';
+const groups=()=>family.filter(r=>r.rel==='族群');
+const count=n=>events.filter(e=>list(e.people).includes(n)).length;
+function groupBar(){
+  const g=groups().find(r=>r.id===grp);
+  return `<div class="bar"><select id="gsel" aria-label="族群"><option value="">所有族群</option>${groups().map(r=>`<option value="${r.id}" ${r.id===grp?'selected':''}>${esc(r.text)}（${r.members.length}）</option>`).join('')}</select>
+  ${g?'<button id="gedit">編輯</button>':''}<button id="gnew" aria-label="建立族群">＋族群</button>
+  <span class="sp"></span><button id="pick" class="${names().includes(who)?'on':''}">${names().includes(who)?esc(who):'找人物'} ▾</button><button id="addp" class="main">＋人物</button></div>`;
+}
+function pickPane(){
+  const g=groups().find(r=>r.id===grp),all=names().filter(n=>!g||g.members.includes(n)).sort((a,b)=>count(b)-count(a));
+  return `<div class="row"><h2 style="margin:0;flex:1">選擇人物</h2><button id="close">關閉</button></div>
+  <input id="gfilter" placeholder="搜尋姓名" aria-label="搜尋姓名">
+  <div class="grid"><button data-pick="" data-row="全部人物">全部人物</button>${all.map(n=>`<button data-pick="${esc(n)}" data-row="${esc(n)}" class="${n===who?'on':''}"><span class="dot" style="background:${col(n)}"></span>${esc(n)}<small>${count(n)||''}</small></button>`).join('')}</div>
+  <small>數字是相關事件數。</small>`;
+}
+let pane='',editing='';
+function groupPane(){
+  const g=groups().find(r=>r.id===editing),all=names();
+  return `<div class="row"><h2 style="margin:0;flex:1">${g?'編輯族群':'建立族群'}</h2><button id="close">關閉</button></div>
+  <label>族群名稱<input id="gtitle" value="${esc(g?.text)}" placeholder="如：公司、高中同學"></label>
+  <div class="row"><input id="gfilter" placeholder="搜尋人物" aria-label="搜尋人物"><button id="gall">全選</button><button id="gnone">全不選</button></div>
+  <div class="row" style="max-height:40vh;overflow:auto">${all.map(n=>`<label class="chip" data-row="${esc(n)}"><input type="checkbox" style="width:auto" data-member="${esc(n)}" ${g?.members.includes(n)?'checked':''}> ${esc(n)}</label>`).join('')||'<small>尚無人物，請先新增。</small>'}</div>
+  <p><button class="main" id="gsave">儲存族群</button> ${g?'<button id="gdel">刪除族群</button>':''}</p><p id="ferr" role="status"></p>`;
+}
+const openGroup=id=>{pane='group';editing=id;fam()};
+function addPane(){
+  return `<div class="row"><h2 style="margin:0;flex:1">新增人物</h2><button id="close">關閉</button></div>
+  <label>單一姓名<input id="pname"></label><p><button class="main" id="padd">建立人物</button></p>
+  <h2>大量匯入名單</h2><label>貼上名單（可含分類標題，如「公司：小玉、阿福」）<textarea id="bulk" rows="5"></textarea></label><p><button class="main" id="bai">整理名單</button></p>
+  <div id="bbox" hidden><label>請核對（每行：姓名｜族群，族群可留空）<textarea id="bprev" rows="8"></textarea></label><p><button class="main" id="bsave">確認新增</button></p></div>
+  <p id="ferr" role="status"></p>`;
+}
+async function bulkParse(t){
+  const text=$('#bulk').value.trim();if(!text)return ferr('請先貼上名單。');
+  let rows;
+  if(ai){
+    t.disabled=true;ferr('AI 辨識中…');
+    try{
+      const out=await ai.json(`把名單拆成一人一筆。只取文字中出現的人名，不可杜撰；group 只依文字中的分類標題，沒有就留空。使用繁體中文。只回傳 JSON 陣列：[{"name","group"}]\n名單：\n${text}`);
+      rows=list(out).map(x=>[x.name,x.group]);
+    }catch(e){t.disabled=false;return ferr('AI 辨識失敗，名單太長時請分批貼上。')}
+    t.disabled=false;
+  }else rows=text.split('\n').flatMap(line=>{const m=line.match(/^(.*?)[：:](.*)$/),g=m?m[1].trim():'';return (m?m[2]:line).split(/[、,，]+/).map(n=>[n,g])});
+  $('#bprev').value=rows.filter(r=>r[0]&&r[0].trim()).map(([n,g])=>n.trim()+'｜'+(g||'')).join('\n');
+  $('#bbox').hidden=false;ferr('請核對後按「確認新增」。');
+}
+async function bulkSave(t){
+  t.disabled=true;
+  const fail=()=>{t.disabled=false;ferr('儲存中斷，請再按一次。')};
+  const have=new Set(names()),byGroup={},bad=[];let added=0;
+  for(const line of $('#bprev').value.split('\n')){
+    const [n,g]=line.split(/[｜|]/).map(x=>(x||'').trim());
+    if(!n)continue;
+    if(/[、,，：:\-－—]/.test(n)){bad.push(n);continue}
+    if(!have.has(n)){if(!await save('family',{id:uid(),a:n,b:'',rel:'簡介',text:''}))return fail();have.add(n);added++}
+    if(g)(byGroup[g]=byGroup[g]||[]).push(n);
+  }
+  for(const [g,m] of Object.entries(byGroup)){
+    const old=groups().find(r=>r.text===g)||{id:uid(),a:'',b:'',rel:'族群',text:g,members:[]};
+    if(!await save('family',{...old,members:[...new Set([...old.members,...m])]}))return fail();
+  }
+  $('#fam').close();render();say(`已新增 ${added} 人。${bad.length?'以下名字含符號未新增：'+bad.join(' / '):''}`);
+}
+
+function graph(){
+  let ns=names(); if(!ns.length)return '<p>尚無人物。記下第一件事，關係圖就會長出來。</p>';
+  const rel={};
+  family.forEach(r=>{if(!r.b)return;const k=[r.a,r.b].sort().join('|'),t=r.rel==='配偶'?'夫妻':r.rel;rel[k]={a:r.a,b:r.b,type:rel[k]?rel[k].type+'、'+t:t}});
+  sorted().forEach(e=>{
+    const p=list(e.people);
+    p.forEach((a,i)=>p.slice(i+1).forEach(b=>{const k=[a,b].sort().join('|');rel[k]=rel[k]||{a,b,type:''}}));
+    list(e.links).forEach(l=>rel[[l.a,l.b].sort().join('|')]={...l});
+  });
+  const g=family.find(r=>r.id===grp&&r.rel==='族群');
+  if(g)ns=ns.filter(n=>g.members.includes(n));
+  let edges=Object.values(rel).filter(e=>e.a!==e.b&&ns.includes(e.a)&&ns.includes(e.b));const P={},focus=ns.includes(who)?who:'';
+  const legend=`<div class="legend">${[['#a86f12','家人'],['#2f8a5b','友好／戀情'],['#c0453a','對立'],['#7e57a8','上下指令'],['#6f7d89','其他']].map(([c,l])=>`<span><i style="background:${c}"></i>${l}</span>`).join('')}</div>`;
+  const near=n=>edges.flatMap(e=>e.a===n?[e.b]:e.b===n?[e.a]:[]);
+  const center=focus;
+  const r1=focus?[...new Set(near(center))]:ns,r2=[];
+  let ring=r1;
+  if(!focus){const seen=[],walk=n=>{if(seen.includes(n)||!ns.includes(n))return;seen.push(n);near(n).forEach(walk)};
+    [...ns].sort((x,y)=>near(x).length-near(y).length).forEach(walk);ring=seen}
+  const R=Math.max(250,ring.length*105/6.283),S=2*(R+70),C=S/2;
+  if(focus)P[center]={x:C,y:C};
+  ring.forEach((n,i)=>{const t=i/ring.length*6.283-1.571;P[n]={x:C+R*Math.cos(t),y:C+R*Math.sin(t)}});
+  if(focus)edges=edges.filter(e=>P[e.a]&&P[e.b]);
+  const main=e=>!focus||e.a===center||e.b===center;
+  const lines=edges.map(e=>`<line x1="${P[e.a].x}" y1="${P[e.a].y}" x2="${P[e.b].x}" y2="${P[e.b].y}" stroke="${relColor(e.type)}" stroke-width="${main(e)?2:1}" opacity="${main(e)?.85:.35}"/>`).join('');
+  const boxes=Object.values(P).map(({x,y})=>[x-34,y-34,68,86]);
+  const hits=b=>boxes.filter(o=>b[0]<o[0]+o[2]&&o[0]<b[0]+b[2]&&b[1]<o[1]+o[3]&&o[1]<b[1]+b[3]).length;
+  const labels=edges.filter(e=>e.type).map(e=>{
+    const A=P[e.a],B=P[e.b],rows=[...e.type].join('').match(/.{1,6}/gu),w=Math.max(...rows.map(r=>[...r].length))*13+14,h=rows.length*16+6;
+    const at=k=>[A.x+(B.x-A.x)*k-w/2,A.y+(B.y-A.y)*k-h/2,w,h];
+    const b=[.5,.4,.6,.31,.69,.23,.77].map(at).reduce((best,c)=>hits(c)<hits(best)?c:best);
+    boxes.push(b);const c=relColor(e.type);
+    return `<rect x="${b[0]}" y="${b[1]}" width="${w}" height="${h}" rx="8" fill="var(--card)" stroke="${c}"/>${rows.map((r,i)=>`<text x="${b[0]+w/2}" y="${b[1]+16+i*16}" text-anchor="middle" font-size="13" fill="var(--ink)">${esc(r)}</text>`).join('')}`}).join('');
+  const nodes=Object.keys(P).map(n=>{const {x,y}=P[n];
+    return `<g data-who="${esc(n)}" tabindex="0" aria-label="${esc(n)}"><circle cx="${x}" cy="${y}" r="29" fill="var(--card)" stroke="${col(n)}" stroke-width="1.5"/><circle cx="${x}" cy="${y}" r="25" fill="${col(n)}"/><text x="${x}" y="${y+5.5}" text-anchor="middle" font-size="16" font-weight="700" fill="#fff">${esc([...n].slice(-2).join(''))}</text><text x="${x}" y="${y+46}" text-anchor="middle" font-size="14" font-weight="700" fill="var(--ink)" stroke="var(--card)" stroke-width="4" paint-order="stroke">${[...n].length>2?esc(n):''}</text></g>`}).join('');
+  return `<div style="overflow:auto"><svg viewBox="0 0 ${S} ${S}" style="display:block;margin:auto;max-width:${Math.round(S)}px;min-width:${Math.round(Math.min(S*.85,520))}px">${lines}${nodes}${labels}</svg></div>`+legend;
+}
+
+function person(){
+  const mine=sorted().filter(e=>list(e.people).includes(who)||list(e.quotes).some(x=>x.who===who)||list(e.links).some(l=>l.a===who||l.b===who));
+  const quotes=mine.flatMap(e=>list(e.quotes).filter(x=>x.who===who).map(x=>`<blockquote>「${esc(x.text)}」<br><small>${esc(e.date)}　${esc(e.title)}</small></blockquote>`));
+  const rels=mine.flatMap(e=>list(e.links).filter(l=>l.a===who||l.b===who).map(l=>`<div><small>${esc(e.date)}</small>　${esc(l.a)}－${esc(l.b)}：${esc(l.type)}</div>`));
+  const bio=profile(who)?.text,facts=fieldNames().filter(f=>profile(who)?.fields?.[f]).map(f=>`<div><small>${esc(f)}</small>　${esc(profile(who).fields[f])}</div>`).join('');
+  return `<h2>${esc(who)}傳</h2>${facts}<p class="pre">${esc(bio)}</p><button data-who="${esc(who)}">查看家族樹</button><h2>關鍵話語</h2>${quotes.join('')||'<small>尚無紀錄</small>'}<h2>關係演變</h2>${rels.join('')||'<small>尚無紀錄</small>'}<h2>生平事件（${mine.length}）</h2>${mine.map(card).join('')}`;
+}
+
+const FAM=['親子','配偶','手足'],BASE=['身高','體重','出生年月日','出生地','人物性格'];
+const fieldNames=()=>[...BASE,...family.filter(r=>r.rel==='欄位').map(r=>r.text)];
+const profile=n=>family.find(r=>r.rel==='簡介'&&r.a===n);
+async function saveProfile(){
+  const fields={...profile(kin)?.fields};
+  document.querySelectorAll('[data-f]').forEach(i=>fields[i.dataset.f]=i.value.trim());
+  return save('family',{id:profile(kin)?.id||uid(),a:kin,b:'',rel:'簡介',text:$('#pnote').value,fields});
+}
+function tree(p){
+  const gen={[p]:0},todo=[p],links=family.filter(r=>FAM.includes(r.rel));
+  for(const n of todo)links.forEach(r=>{
+    if(r.a!==n&&r.b!==n)return;
+    const o=r.a===n?r.b:r.a;
+    if(!(o in gen)){gen[o]=gen[n]+(r.rel!=='親子'?0:r.a===n?1:-1);todo.push(o)}
+  });
+  const extra={},latest={},add=(o,t)=>(extra[o]=extra[o]||[]).includes(t)||extra[o].push(t);
+  family.filter(r=>r.b&&!FAM.includes(r.rel)).forEach(r=>{if(r.a===p)add(r.b,r.rel);else if(r.b===p)add(r.a,r.rel)});
+  sorted().forEach(e=>list(e.links).forEach(l=>{const o=l.a===p?l.b:l.b===p?l.a:'';if(o&&o!==p&&l.type)latest[o]=l.type}));
+  Object.entries(latest).forEach(([o,t])=>{if(!(SPOUSE.test(t)&&links.some(r=>r.rel==='配偶'&&[r.a,r.b].includes(p)&&[r.a,r.b].includes(o))))add(o,t)});
+  Object.keys(extra).forEach(o=>{if(!(o in gen)){gen[o]=0;todo.push(o)}});
+  const P={},levels=[...new Set(Object.values(gen))].sort((a,b)=>a-b);
+  const rows=levels.map(g=>todo.filter(n=>gen[n]===g)),W=Math.max(3,...rows.map(r=>r.length))*120;
+  rows.forEach((row,i)=>{
+    const key=n=>{const x=links.filter(r=>r.rel==='親子'&&r.b===n&&P[r.a]).map(r=>P[r.a].x);return x.length?x.reduce((a,b)=>a+b)/x.length:W/2};
+    const order=[];
+    [...row].sort((a,b)=>key(a)-key(b)).forEach(n=>{
+      if(!order.includes(n))order.push(n);
+      links.forEach(r=>{if(r.rel!=='配偶'||(r.a!==n&&r.b!==n))return;const o=r.a===n?r.b:r.a;if(row.includes(o)&&!order.includes(o))order.push(o)});
+    });
+    order.forEach((n,j)=>P[n]={x:(W-order.length*120)/2+j*120+60,y:i*110+45});
+  });
+  const lines=links.filter(r=>P[r.a]&&P[r.b]).map(r=>{const A=P[r.a],B=P[r.b];
+    if(r.rel==='親子')return `<path d="M${A.x} ${A.y+22}V${(A.y+B.y)/2}H${B.x}V${B.y-22}" fill="none" stroke="var(--indigo)" stroke-width="2"/>`;
+    if(r.rel==='配偶')return `<path d="M${A.x} ${A.y}L${B.x} ${B.y}" stroke="var(--seal)" stroke-width="5"/><text x="${(A.x+B.x)/2}" y="${A.y+40}" text-anchor="middle" font-size="13" font-weight="700" fill="var(--seal)">夫妻</text>`;
+    return `<path d="M${A.x} ${A.y-22}V${A.y-35}H${B.x}V${B.y-22}" fill="none" stroke="var(--jade)" stroke-width="2" stroke-dasharray="5 4"/>`}).join('');
+  return `<svg width="${W}" height="${rows.length*110}">${Object.entries(extra).map(([o,t])=>{const A=P[p],B=P[o],c=relColor(t.join());return `<path d="M${A.x} ${A.y+22}Q${(A.x+B.x)/2} ${Math.max(A.y,B.y)+62} ${B.x} ${B.y+22}" fill="none" stroke="${c}" stroke-width="2"/><text x="${B.x}" y="${B.y+40}" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ink)" stroke="var(--card)" stroke-width="4" paint-order="stroke">${esc(t.join('、'))}</text>`}).join('')}${lines}${Object.keys(P).map(n=>`<g data-kin="${esc(n)}" tabindex="0"><rect x="${P[n].x-50}" y="${P[n].y-22}" width="100" height="44" rx="6" fill="${col(n)}" stroke="var(--ink)" stroke-width="${n===p?4:0}"/><text x="${P[n].x}" y="${P[n].y+5}" text-anchor="middle" font-size="15" fill="#fff">${esc(n)}</text></g>`).join('')}</svg>`;
+}
+
+let tips=[];
+function hints(p){
+  const sib=[p];
+  for(const n of sib)family.forEach(r=>{if(r.rel!=='手足')return;const o=r.a===n?r.b:r.b===n?r.a:'';if(o&&!sib.includes(o))sib.push(o)});
+  const par=n=>family.filter(r=>r.rel==='親子'&&r.b===n),seen=new Set(),out=[];
+  sib.forEach(from=>par(from).forEach(r=>sib.forEach(to=>{
+    if(to===from||to===r.a||par(to).some(x=>x.a===r.a))return;
+    const clash=r.role?par(to).find(x=>x.role===r.role):null;
+    const key=clash?[from,to].sort().join('|')+'|'+r.role:r.a+'|'+to;
+    if(seen.has(key)||family.some(x=>x.rel==='忽略'&&x.text===key))return;
+    seen.add(key);out.push({from,to,parent:r.a,role:r.role||'',clash:clash?.a,key});
+  })));
+  return out;
+}
+function hintBox(){
+  tips=hints(kin);
+  return tips.length?`<h2>建議核對</h2>${tips.map((h,i)=>{const w=h.role||'父母';return `<div class="row"><span>${h.clash?`手足${esc(h.from)}的${w}是${esc(h.parent)}，${esc(h.to)}的${w}卻是${esc(h.clash)}，請核對。`:`手足${esc(h.from)}的${w}是${esc(h.parent)}，${esc(h.to)}的${w}也是嗎？`}</span>${h.clash?'':`<button class="main" data-adopt="${i}">是，加入</button>`}<button data-ignore="${i}">${h.clash?'無誤，不再提醒':'不是'}</button></div>`}).join('')}`:'';
+}
+const SPOUSE=/^(老婆|老公|妻子?|丈夫|太太|先生|夫妻|夫|配偶)$/;
+let kids=[];
+function kidBox(){
+  const mates=family.filter(r=>r.rel==='配偶'&&(r.a===kin||r.b===kin)).map(r=>r.a===kin?r.b:r.a);
+  kids=[];
+  family.forEach(r=>{
+    if(r.rel!=='親子'||!mates.includes(r.a)||r.b===kin||kids.some(k=>k.child===r.b))return;
+    if(family.some(x=>(x.rel==='親子'&&x.a===kin&&x.b===r.b)||(x.rel==='忽略'&&x.text===kin+'|'+r.b)))return;
+    kids.push({child:r.b,mate:r.a,guess:r.role==='父親'?'母親':r.role==='母親'?'父親':''});
+  });
+  return kids.map((k,i)=>`<div class="box seg"><span>${esc(k.child)}的</span>${(k.guess?[k.guess,'繼'+k.guess[0]]:['母親','父親','繼母','繼父']).map(o=>`<button data-kid="${i}" data-v="${o}">${o}</button>`).join('')}<button data-kid="${i}" data-v="無親屬關係">無關</button></div>`).join('');
+}
+let lastRel='母親';
+const isFam=v=>['母親','父親','子女','配偶','手足'].includes(v);
+function addBox(opts){
+  const custom=[...new Set(family.filter(r=>r.b&&!FAM.includes(r.rel)).map(r=>r.rel))];
+  const others=[...new Set(['朋友','男友','女友',...custom])];
+  if(lastRel&&!isFam(lastRel)&&!others.includes(lastRel))lastRel='母親';
+  const chip=(v,l=v)=>`<button data-rel="${esc(v)}" aria-pressed="${v===lastRel}">${esc(l)}</button>`;
+  return `<div class="box"><div class="seg">${['母親','父親'].map(v=>chip(v)).join('')}${chip('配偶','夫妻')}${chip('子女')}${chip('手足')}<i></i>${others.map(v=>chip(v)).join('')}${chip('','自訂')}</div>
+  <input type="hidden" id="frel" value="${esc(lastRel)}"><input type="hidden" id="otype" value="${esc(lastRel)}">
+  <div class="row"><input id="ocustom" placeholder="關係名稱，如：同事" aria-label="自訂關係名稱" ${lastRel===''?'':'hidden'}><input id="fname" list="people" placeholder="輸入姓名，按 Enter 加入" aria-label="姓名" autocomplete="off"><datalist id="people">${opts}</datalist><button class="main" id="${isFam(lastRel)?'fadd':'oadd'}" data-add>加入</button></div></div>`;
+}
+function fam(){
+  const d=$('#fam'),opts=names().map(n=>`<option value="${esc(n)}">`).join('');
+  if(pane==='pick')d.innerHTML=pickPane();
+  else if(pane==='group')d.innerHTML=groupPane();
+  else if(!kin)d.innerHTML=addPane();
+  else{
+    const info=family.find(r=>r.rel==='簡介'&&r.a===kin),mine=family.filter(r=>r.b&&(r.a===kin||r.b===kin));
+    const wasOpen=d.querySelector('#bio')?.dataset.who===kin&&d.querySelector('#bio').open;
+    d.innerHTML=`<div class="row"><h2 style="margin:0;flex:1">${esc(kin)}</h2><button id="close">關閉</button></div>
+    ${addBox(opts)}<p id="ferr" role="status"></p>
+    ${kidBox()}
+    <div class="seg">${mine.map(r=>{const o=r.a===kin?r.b:r.a,l=r.rel==='親子'?(r.a===kin?'子女':r.role||'父母'):r.rel==='配偶'?'夫妻':FAM.includes(r.rel)||r.a===kin?r.rel:o+'的'+r.rel+'是本人';return `<span class="chip">${esc(l)}　${esc(o)} <button data-unlink="${r.id}" aria-label="移除與${esc(o)}的關係" style="border:0;background:none;padding:0 4px">✕</button></span>`}).join('')}</div>
+    ${hintBox()}
+    <div class="tree">${tree(kin)}</div><small>藍：親子　紅：夫妻　綠虛線：手足　弧線：其他。點方塊切換人物。</small>
+    <details class="box" id="bio" data-who="${esc(kin)}" ${wasOpen?'open':''}><summary>人物資料與改名</summary>
+    <div class="row"><input id="newname" value="${esc(kin)}" aria-label="人物姓名"><button id="prename">改名</button></div>
+    <label><input type="checkbox" id="intext" style="width:auto"> 事件內文的舊名字一起換</label>
+    <div class="form">${fieldNames().map(f=>`<label>${esc(f)}<input data-f="${esc(f)}" type="${f==='出生年月日'?'date':'text'}" value="${esc(info?.fields?.[f])}"></label>`).join('')}</div>
+    <label>補充（身分、來歷）<textarea id="pnote" rows="3">${esc(info?info.text:'')}</textarea></label><p><button class="main" id="psave">儲存資料</button></p>
+    <div class="row"><input id="cname" placeholder="新欄位，如：星座" aria-label="新欄位名稱"><button id="cadd">新增欄位</button></div>
+    <div class="row">${family.filter(r=>r.rel==='欄位').map(r=>`<button data-unlink="${r.id}">移除欄位：${esc(r.text)}</button>`).join('')}</div></details>`;
+  }
+  if(!d.open)d.showModal();
+}
+const openFam=n=>{pane='';kin=n;fam()};
+const ferr=t=>$('#ferr').textContent=t;
+async function famClick(t){
+  const d=t.dataset;
+  if(d.kin){who=d.kin;openFam(d.kin);return render()}
+  if(t.id==='close')return $('#fam').close();
+  if(d.rel!==undefined){
+    lastRel=d.rel;$('#frel').value=$('#otype').value=d.rel;
+    document.querySelectorAll('[data-rel]').forEach(b=>b.setAttribute('aria-pressed',b===t));
+    $('#ocustom').hidden=d.rel!=='';$('#ocustom').value='';
+    $('[data-add]').id=isFam(d.rel)?'fadd':'oadd';
+    return $(d.rel===''?'#ocustom':'#fname').focus();
+  }
+  if(d.unlink){if(t.textContent!=='確定移除？'){t.style.color='var(--seal)';t.textContent='確定移除？';return}await remove('family',d.unlink);return fam()}
+  const info=n=>family.find(r=>r.rel==='簡介'&&r.a===n);
+  if(d.pick!==undefined){who=d.pick;$('#fam').close();return render()}
+  if(d.kid!==undefined){
+    const k=kids[d.kid],v=d.v;
+    t.disabled=true;
+    const item=v==='無親屬關係'?{id:uid(),a:'',b:'',rel:'忽略',text:kin+'|'+k.child}:{id:uid(),a:kin,b:k.child,rel:'親子',role:v};
+    if(!await save('family',item)){t.disabled=false;return ferr('儲存失敗。')}
+    fam();return render();
+  }
+  if(d.adopt!==undefined){const h=tips[d.adopt];t.disabled=true;if(!await save('family',{id:uid(),a:h.parent,b:h.to,rel:'親子',role:h.role}))return ferr('儲存失敗。');fam();return render()}
+  if(d.ignore!==undefined){if(!await save('family',{id:uid(),a:'',b:'',rel:'忽略',text:tips[d.ignore].key}))return ferr('儲存失敗。');return fam()}
+  if(t.id==='bai')return bulkParse(t);
+  if(t.id==='bsave')return bulkSave(t);
+  if(t.id==='gall'||t.id==='gnone'){document.querySelectorAll('[data-row]').forEach(r=>{if(r.style.display!=='none')r.querySelector('input').checked=t.id==='gall'});return}
+  if(t.id==='gsave'){
+    const g=groups().find(r=>r.id===editing)||{id:uid(),a:'',b:'',rel:'族群'},n=$('#gtitle').value.trim();
+    if(!n)return ferr('請輸入族群名稱。');
+    if(!await save('family',{...g,text:n,members:[...document.querySelectorAll('[data-member]:checked')].map(i=>i.dataset.member)}))return ferr('儲存失敗。');
+    grp=g.id;who='';$('#fam').close();return render();
+  }
+  if(t.id==='gdel'){if(t.textContent!=='確定刪除？'){t.textContent='確定刪除？';return}grp='';$('#fam').close();return remove('family',editing)}
+  if(t.id==='prename')return rename(t);
+  if(t.id==='oadd'){
+    let r=$('#ocustom').value.trim()||$('#otype').value,n=$('#fname').value.trim();
+    if(SPOUSE.test(r))r='配偶';
+    if(!r||(r!=='配偶'&&[...FAM,'忽略','族群','簡介','欄位'].includes(r)))return ferr('請輸入自訂關係名稱（家人請用上方選單）。');
+    if(!n||n===kin)return ferr('請輸入對方的姓名。');
+    if(family.some(x=>x.rel===r&&((x.a===kin&&x.b===n)||(r==='配偶'&&x.a===n&&x.b===kin))))return ferr('這筆關係已經有了。');
+    if(!await saveProfile()||!await save('family',{id:uid(),a:kin,b:n,rel:r}))return ferr('儲存失敗。');
+    fam();$('#fname').focus();return render();
+  }
+  if(t.id==='cadd'){
+    const f=$('#cname').value.trim();
+    if(!f||fieldNames().includes(f))return ferr('請輸入尚未使用的欄位名稱。');
+    if(!await saveProfile()||!await save('family',{id:uid(),a:'',b:'',rel:'欄位',text:f}))return ferr('儲存失敗。');
+    return fam();
+  }
+  if(t.id==='padd'){
+    const n=$('#pname').value.trim();if(!n)return ferr('請輸入姓名。');
+    if(!names().includes(n)&&!await save('family',{id:uid(),a:n,b:'',rel:'簡介',text:''}))return ferr('儲存失敗。');
+    who=n;openFam(n);
+  }else if(t.id==='psave'){
+    if(!await saveProfile())return ferr('儲存失敗。');
+    ferr('已儲存。');
+  }else{
+    const n=$('#fname').value.trim(),r=$('#frel').value;
+    if(!n||n===kin)return ferr('請輸入另一位家人的姓名。');
+    if(family.some(x=>FAM.includes(x.rel)&&((x.a===n&&x.b===kin)||(x.a===kin&&x.b===n))))return ferr('兩人已有家族關係，請先移除再新增。');
+    const up=r==='母親'||r==='父親';
+    const item={id:uid(),a:up?n:kin,b:up?kin:n,rel:up||r==='子女'?'親子':r,role:up?r:''};
+    if(!await save('family',item))return ferr('儲存失敗。');
+    fam();$('#fname').focus();
+  }
+  render();
+}
+
+async function rename(t){
+  const old=kin,n=$('#newname').value.trim(),deep=$('#intext').checked;
+  if(!n||n===old)return ferr('請輸入新的名字。');
+  if(/[、,，：:\-－—\n]/.test(n))return ferr('名字不能含有頓號、逗號、冒號或橫線。');
+  if(names().includes(n)&&t.dataset.ok!==n){t.dataset.ok=n;t.textContent='確定合併？';return ferr(`已有「${n}」，再按一次會把兩人合併，無法自動復原。`)}
+  t.disabled=true;
+  const sw=x=>x===old?n:x,tx=s=>deep&&s?s.split(old).join(n):s;
+  const ev=events.map(e=>[e,{...e,title:tx(e.title),detail:tx(e.detail),mood:tx(e.mood),people:[...new Set(list(e.people).map(sw))],quotes:list(e.quotes).map(x=>({who:sw(x.who),text:tx(x.text)})),links:list(e.links).map(l=>({...l,a:sw(l.a),b:sw(l.b)})).filter(l=>l.a!==l.b)}]);
+  for(const [o,x] of ev)if(JSON.stringify(o)!==JSON.stringify(x)&&!await save('events',x)){t.disabled=false;return ferr('儲存中斷，請再按一次。')}
+  const bios=family.filter(r=>r.rel==='簡介'&&(r.a===old||r.a===n)),text=bios.map(r=>tx(r.text)).filter(Boolean).join('\n');
+  for(const r of [...family]){
+    if(r.rel==='簡介'||(r.a!==old&&r.b!==old))continue;
+    const x={...r,a:sw(r.a),b:sw(r.b)};
+    if(x.a===x.b)await remove('family',r.id);else if(!await save('family',x)){t.disabled=false;return ferr('儲存中斷，請再按一次。')}
+  }
+  if(bios.length){
+    if(!await save('family',{...bios[0],a:n,text,fields:Object.assign({},...bios.map(r=>r.fields))})){t.disabled=false;return ferr('儲存中斷，請再按一次。')}
+    for(const r of bios.slice(1))await remove('family',r.id);
+  }
+  for(const g of groups())if(g.members.includes(old)&&!await save('family',{...g,members:[...new Set(g.members.map(sw))]})){t.disabled=false;return ferr('儲存中斷，請再按一次。')}
+  who=kin=n;render();fam();ferr('名字已改好。');
+}
+
+function editor(){
+  const d=draft,f=(k,l,type='text')=>`<label>${l}<input id="f_${k}" type="${type}" value="${esc(d[k])}"></label>`;
+  return `<h2>${events.some(e=>e.id===d.id)?'修改事件':'確認入史'}${queue.length?`（後面還有 ${queue.length} 件）`:''}</h2>
+  ${f('title','事件')}${f('date','日期','date')}${f('time','時間','time')}${f('place','地點')}
+  <label>分量<select id="f_rank">${['小事','大事'].map(r=>`<option ${d.rank===r?'selected':''}>${r}</option>`).join('')}</select></label>
+  <label>經過<textarea id="f_detail" rows="4">${esc(d.detail)}</textarea></label>${f('mood','人心反應')}
+  <label>相關人物（用、分隔）<input id="f_people" value="${esc(list(d.people).join('、'))}"></label>
+  <label>話語（每行：人物：內容）<textarea id="f_quotes">${esc(list(d.quotes).map(x=>x.who+'：'+x.text).join('\n'))}</textarea></label>
+  <label>關係（每行：甲-乙：關係）<textarea id="f_links">${esc(list(d.links).map(l=>l.a+'-'+l.b+'：'+l.type).join('\n'))}</textarea></label>
+  <label>起因事件<select id="f_cause"><option value="">無</option>${sorted().filter(e=>e.id!==d.id).map(e=>`<option value="${e.id}" ${d.cause===e.id?'selected':''}>${esc(e.date+' '+e.title)}</option>`).join('')}</select></label>
+  <p><button class="main" id="ok">寫入史冊</button> <button id="skip">不存這件</button> ${events.some(e=>e.id===d.id)?'<button id="del">刪除事件</button>':''}</p>`;
+}
+
+function render(){
+  $('#nav').innerHTML=[['notes','隨筆'],['time','事件'],['graph','關係圖']].map(([k,l])=>`<button data-tab="${k}" class="${tab===k&&!draft?'on':''}">${l}</button>`).join('')+'<button id="new">八卦</button>';
+  let h='';
+  if(draft)h=editor();
+  else if(tab==='notes')h=`<label>今日隨筆<textarea id="note" rows="7" placeholder="今日午後，議事廳中，掌事宣布新規，小玉說：「……」">${esc(noteText)}</textarea></label>
+    <p><button id="keep">存隨筆</button> <button class="main" id="aiBtn" ${busy?'disabled':''}>${busy?'史官整理中…':'請 AI 整理入史'}</button></p>
+    ${[...notes].reverse().sort((a,b)=>b.date.localeCompare(a.date)).map(n=>`<article><small>${esc(n.date)}</small><div class="pre">${esc(n.text)}</div><button class="p" data-use="${n.id}">整理入史</button><button class="p" data-drop="${n.id}">刪除</button></article>`).join('')}`;
+  else if(tab==='time')h=timeline();
+  else h=groupBar()+graph()+(who&&names().includes(who)?person():'<p><small>點選人物，回溯其事件與話語。</small></p>');
+  $('#view').innerHTML=h;
+}
+
+const blank=()=>({id:uid(),date:today(),time:'',place:'',title:'',detail:'',mood:'',rank:'小事',people:[],quotes:[],links:[],cause:''});
+
+async function organize(){
+  if(!noteText.trim())return say('請先寫下隨筆。');
+  if(!ai)return say('此處無法使用 AI，請用「八卦」手動記錄。');
+  busy=true;say('');render();
+  const prompt=`你是史官。把隨筆整理成事件，只記隨筆中明確寫到的事，不可杜撰；話語須照原文。今天是${today()}。
+已有人物（同一人請沿用原名）：${names().join('、')||'無'}
+所有文字一律使用繁體中文。只回傳 JSON 陣列，每項：{"title","date":"YYYY-MM-DD","time":"HH:MM或空","place","rank":"大事或小事","detail","mood":"人心反應，未寫則空","people":[],"quotes":[{"who","text"}],"links":[{"a","b","type":"簡短關係"}]}
+隨筆：
+${noteText}`;
+  try{
+    const out=await ai.json(prompt);
+    const items=list(Array.isArray(out)?out:out&&out.events);
+    queue=items.map(x=>({...blank(),...x,id:uid()}));
+    draft=queue.shift()||null;
+    if(!draft)say('沒有整理出事件，請寫得具體些。');
+  }catch(e){say(e.code==='rate_limited'?'AI 使用次數暫達上限，請稍後再試。':'AI 整理失敗，隨筆仍在，請再試一次。')}
+  busy=false;render();
+}
+
+document.addEventListener('input',e=>{if(e.target.id==='note')noteText=e.target.value;
+  if(e.target.id==='gfilter')document.querySelectorAll('[data-row]').forEach(r=>r.style.display=r.dataset.row.includes(e.target.value.trim())?'':'none')});
+document.addEventListener('change',e=>{if(e.target.id==='gsel'){grp=e.target.value;who='';render()}});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Enter'&&!e.isComposing&&['fname','ocustom'].includes(e.target.id)){e.preventDefault();return $('[data-add]').click()}
+  if(e.target.id==='q'&&e.key==='Enter'){q=e.target.value;render()}
+  const g=e.target.closest('g[data-who],g[data-kin]');if(g&&e.key==='Enter'){who=g.dataset.who||g.dataset.kin;render();openFam(who)}
+});
+document.addEventListener('click',async e=>{
+  const t=e.target.closest('button,g[data-who],g[data-kin]');if(!t)return;const d=t.dataset;say('');
+  if(t.closest('#fam'))return famClick(t);
+  if(t.id==='addp')return openFam('');
+  if(d.tab){tab=d.tab;draft=null;queue=[]}
+  else if(d.mode){mode=d.mode;q=''}
+  else if(d.mv){const [y,m]=month.split('-').map(Number);month=d.mv==='0'?today().slice(0,7):new Date(y,m-1+Number(d.mv),1).toLocaleDateString('sv').slice(0,7);day=d.mv==='0'?today():month+'-01'}
+  else if(d.day){day=d.day}
+  else if(d.grp!==undefined){grp=d.grp;who=''}
+  else if(t.id==='pick'){pane='pick';return fam()}
+  else if(t.id==='gnew')return openGroup('');
+  else if(t.id==='gedit')return openGroup(grp);
+  else if(t.id==='all'){who=''}
+  else if(d.who){if(!groups().find(r=>r.id===grp)?.members.includes(d.who))grp='';who=d.who;tab='graph';draft=null;openFam(who)}
+  else if(d.edit){draft={...events.find(x=>x.id===d.edit)};queue=[];scrollTo(0,0)}
+  else if(d.use){noteText=notes.find(n=>n.id===d.use).text;fromNote=d.use;return organize()}
+  else if(d.drop){if(t.textContent!=='確定刪除？'){t.textContent='確定刪除？';return}return remove('notes',d.drop)}
+  else if(t.id==='new'){draft=blank();queue=[]}
+  else if(t.id==='aiBtn'){fromNote=null;return organize()}
+  else if(t.id==='keep'){
+    if(!noteText.trim())return say('請先寫下隨筆。');
+    if(await save('notes',{id:uid(),date:today(),text:noteText}))noteText='';
+  }
+  else if(t.id==='skip'){draft=queue.shift()||null}
+  else if(t.id==='del'){if(t.textContent!=='確定刪除？'){t.textContent='確定刪除？';return}const id=draft.id;draft=null;return remove('events',id)}
+  else if(t.id==='ok'){
+    const v=k=>$('#f_'+k).value.trim(),lines=k=>v(k).split('\n').filter(Boolean);
+    if(!v('title')||!v('date'))return say('事件名稱與日期必填。');
+    const item={id:draft.id,cause:v('cause')};
+    ['title','date','time','place','rank','detail','mood'].forEach(k=>item[k]=v(k));
+    item.people=v('people').split(/[、,，]/).map(s=>s.trim()).filter(Boolean);
+    item.quotes=lines('quotes').map(s=>{const m=s.match(/^(.+?)[：:](.+)$/);return m&&{who:m[1].trim(),text:m[2].trim()}}).filter(Boolean);
+    item.links=lines('links').map(s=>{const m=s.match(/^(.+?)[-－—](.+?)[：:](.+)$/);return m&&{a:m[1].trim(),b:m[2].trim(),type:m[3].trim()}}).filter(Boolean);
+    item.people=[...new Set([...item.people,...item.quotes.map(x=>x.who),...item.links.flatMap(l=>[l.a,l.b])])];
+    t.disabled=true;
+    if(!await save('events',item)){t.disabled=false;return}
+    draft=queue.shift()||null;
+    if(!draft){tab='time';day=item.date;month=day.slice(0,7);if(fromNote===null&&noteText){await save('notes',{id:uid(),date:today(),text:noteText})}noteText='';fromNote=null}
+    say('已寫入史冊。');
+  }
+  else return;
+  render();
+});
+
+const config={
+  apiKey:"AIzaSyCmz0mns7C_89QJJ1gzPXbR19kfiz43G8U",
+  authDomain:"humanlognote.firebaseapp.com",
+  projectId:"humanlognote",
+  storageBucket:"humanlognote.firebasestorage.app",
+  messagingSenderId:"103384489138",
+  appId:"1:103384489138:web:049c68fd7d759c119c7dab"
+};
+const show=on=>{$('#nav').hidden=$('#view').hidden=!on;$('#logout').hidden=!on;$('#login').hidden=on};
+(async()=>{
+  show(false);$('#login').hidden=true;say('連線中…');
+  let A,F,app;
+  try{
+    const base='https://www.gstatic.com/firebasejs/10.12.2/';
+    const [core,au,fs]=await Promise.all(['app','auth','firestore'].map(m=>import(base+'firebase-'+m+'.js')));
+    A=au;F=fs;app=core.initializeApp(config);
+  }catch(e){return say('無法載入 Firebase，請檢查網路後重新整理。')}
+  const auth=A.getAuth(app),store=F.initializeFirestore(app,{ignoreUndefinedProperties:true});
+  const firestore={
+    doc:p=>({set:v=>F.setDoc(F.doc(store,p),v),delete:()=>F.deleteDoc(F.doc(store,p))}),
+    collection:c=>({onSnapshot:(ok,err)=>F.onSnapshot(F.collection(store,c),ok,err)})
+  };
+  let stops=[];
+  $('#login').addEventListener('click',async()=>{
+    try{await A.signInWithPopup(auth,new A.GoogleAuthProvider())}
+    catch(e){say('登入失敗：'+e.code)}
+  });
+  $('#logout').addEventListener('click',()=>A.signOut(auth));
+  A.onAuthStateChanged(auth,user=>{
+    stops.forEach(f=>f());stops=[];events=[];notes=[];family=[];draft=null;queue=[];noteText='';who='';
+    $('#fam').close();say('');
+    $('#user').textContent=user?user.email:'';
+    db=user?firestore:null;show(!!user);
+    if(!user)return;
+    render();
+    const watch=(col,set)=>stops.push(db.collection(col).onSnapshot(s=>{set(s.docs.map(x=>x.data()));if(!draft&&!['note','q'].includes(document.activeElement?.id))render()},e=>say(e.code==='permission-denied'?'這個帳號沒有權限，請檢查 Firestore 規則裡的信箱。':'讀取資料失敗，請重新整理。')));
+    watch('family',a=>family=a.map(x=>SPOUSE.test(x.rel)?{...x,rel:'配偶'}:x));watch('events',a=>events=a);watch('notes',a=>notes=a);
+  });
+})();
+</script>
+</body>
+</html>
