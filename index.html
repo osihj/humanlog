@@ -174,6 +174,11 @@ blockquote,svg{border-radius:10px}
 .st svg{width:1.05em;height:1.05em;background:none;border:0;border-radius:0;margin:0;fill:none;stroke:var(--green);stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round}
 .st.lit svg{fill:var(--green)}
 dialog .st svg{display:inline-block}
+.form{grid-template-columns:repeat(3,minmax(0,1fr))}
+.form input{min-width:0;padding-left:8px;padding-right:6px}
+.info{background:var(--soft);border-radius:12px;padding:12px 14px;margin:8px 0}
+.info p{margin:0 0 6px;font-weight:700}
+.tag{background:#fff;border-radius:99px;padding:1px 12px;font-size:.9rem}
 </style>
 </head>
 <body>
@@ -339,7 +344,7 @@ function graph(){
     boxes.push(b);const c=relColor(e.type);
     return `<rect x="${b[0]}" y="${b[1]}" width="${w}" height="${h}" rx="8" fill="var(--card)" stroke="${c}"/>${rows.map((r,i)=>`<text x="${b[0]+w/2}" y="${b[1]+16+i*16}" text-anchor="middle" font-size="13" fill="var(--ink)">${esc(r)}</text>`).join('')}`}).join('');
   const nodes=Object.keys(P).map(n=>{const {x,y}=P[n];
-    return `<g data-who="${esc(n)}" tabindex="0" aria-label="${esc(n)}"><circle cx="${x}" cy="${y}" r="29" fill="var(--card)" stroke="${col(n)}" stroke-width="1.5"/><circle cx="${x}" cy="${y}" r="25" fill="${col(n)}"/><text x="${x}" y="${y+5.5}" text-anchor="middle" font-size="16" font-weight="700" fill="#fff">${esc([...n].slice(-2).join(''))}</text><text x="${x}" y="${y+46}" text-anchor="middle" font-size="14" font-weight="700" fill="var(--ink)" stroke="var(--card)" stroke-width="4" paint-order="stroke">${[...n].length>2?esc(n):''}</text></g>`}).join('');
+    return `<g data-who="${esc(n)}" tabindex="0" aria-label="${esc(n)}"><title>${esc(tipText(n))}</title><circle cx="${x}" cy="${y}" r="29" fill="var(--card)" stroke="${col(n)}" stroke-width="1.5"/><circle cx="${x}" cy="${y}" r="25" fill="${col(n)}"/><text x="${x}" y="${y+5.5}" text-anchor="middle" font-size="16" font-weight="700" fill="#fff">${esc([...n].slice(-2).join(''))}</text><text x="${x}" y="${y+46}" text-anchor="middle" font-size="14" font-weight="700" fill="var(--ink)" stroke="var(--card)" stroke-width="4" paint-order="stroke">${[...n].length>2?esc(n):''}</text></g>`}).join('');
   return `<div style="overflow:auto"><svg viewBox="0 0 ${S} ${S}" style="display:block;margin:auto;max-width:${Math.round(S)}px;min-width:${Math.round(Math.min(S*.85,520))}px">${lines}${nodes}${labels}</svg></div>`+legend;
 }
 
@@ -351,8 +356,21 @@ function person(){
   return `<h2>${esc(who)}傳</h2>${facts}<p class="pre">${esc(bio)}</p><button data-who="${esc(who)}">查看家族樹</button><h2>關鍵話語</h2>${quotes.join('')||'<small>尚無紀錄</small>'}<h2>關係演變</h2>${rels.join('')||'<small>尚無紀錄</small>'}<h2>生平事件（${mine.length}）</h2>${mine.map(card).join('')}`;
 }
 
-const FAM=['親子','配偶','手足'],BASE=['身高','體重','出生年月日','出生地','人物性格'];
-const fieldNames=()=>[...BASE,...family.filter(r=>r.rel==='欄位').map(r=>r.text)];
+const FAM=['親子','配偶','手足'],BASE=['出生年月日','生肖','星座','出生地','身高','體重','人物性格'];
+const fieldNames=()=>[...new Set([...BASE,...family.filter(r=>r.rel==='欄位').map(r=>r.text)])];
+function signs(v){
+  const d=new Date(v+'T12:00:00');if(!v||isNaN(d)||d.getFullYear()<1900)return {};
+  const y=+new Intl.DateTimeFormat('en-u-ca-chinese',{year:'numeric'}).formatToParts(d).find(x=>x.type==='relatedYear')?.value;
+  const md=(d.getMonth()+1)*100+d.getDate();
+  const z=[[120,'水瓶座'],[219,'雙魚座'],[321,'牡羊座'],[420,'金牛座'],[521,'雙子座'],[622,'巨蟹座'],[723,'獅子座'],[823,'處女座'],[923,'天秤座'],[1024,'天蠍座'],[1123,'射手座'],[1222,'摩羯座']].filter(x=>md>=x[0]).pop();
+  return {生肖:y?'鼠牛虎兔龍蛇馬羊猴雞狗豬'[((y-4)%12+12)%12]:'',星座:z?z[1]:'摩羯座'};
+}
+const tipText=n=>{const i=profile(n);return [n,...fieldNames().filter(f=>i?.fields?.[f]).map(f=>f+'：'+i.fields[f]),i?.text||''].filter(Boolean).join('\n')};
+function infoCard(n){
+  const i=profile(n),auto=signs(i?.fields?.['出生年月日']);
+  const tags=fieldNames().map(f=>[f,i?.fields?.[f]||auto[f]]).filter(x=>x[1]).map(([f,v])=>`<span class="tag"><small>${esc(f)}</small> ${esc(v)}</span>`).join('');
+  return tags||i?.text?`<div class="info">${i?.text?`<p class="pre">${esc(i.text)}</p>`:''}<div class="seg">${tags}</div></div>`:'';
+}
 const profile=n=>family.find(r=>r.rel==='簡介'&&r.a===n);
 async function saveProfile(){
   const fields={...profile(kin)?.fields};
@@ -386,7 +404,7 @@ function tree(p){
     if(r.rel==='親子')return `<path d="M${A.x} ${A.y+22}V${(A.y+B.y)/2}H${B.x}V${B.y-22}" fill="none" stroke="var(--indigo)" stroke-width="2"/>`;
     if(r.rel==='配偶')return `<path d="M${A.x} ${A.y}L${B.x} ${B.y}" stroke="var(--seal)" stroke-width="5"/><text x="${(A.x+B.x)/2}" y="${A.y+40}" text-anchor="middle" font-size="13" font-weight="700" fill="var(--seal)">夫妻</text>`;
     return `<path d="M${A.x} ${A.y-22}V${A.y-35}H${B.x}V${B.y-22}" fill="none" stroke="var(--jade)" stroke-width="2" stroke-dasharray="5 4"/>`}).join('');
-  return `<svg width="${W}" height="${rows.length*110}">${Object.entries(extra).map(([o,t])=>{const A=P[p],B=P[o],c=relColor(t.join());return `<path d="M${A.x} ${A.y+22}Q${(A.x+B.x)/2} ${Math.max(A.y,B.y)+62} ${B.x} ${B.y+22}" fill="none" stroke="${c}" stroke-width="2"/><text x="${B.x}" y="${B.y+40}" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ink)" stroke="var(--card)" stroke-width="4" paint-order="stroke">${esc(t.join('、'))}</text>`}).join('')}${lines}${Object.keys(P).map(n=>`<g data-kin="${esc(n)}" tabindex="0"><rect x="${P[n].x-50}" y="${P[n].y-22}" width="100" height="44" rx="6" fill="${col(n)}" stroke="var(--ink)" stroke-width="${n===p?4:0}"/><text x="${P[n].x}" y="${P[n].y+5}" text-anchor="middle" font-size="15" fill="#fff">${esc(n)}</text></g>`).join('')}</svg>`;
+  return `<svg width="${W}" height="${rows.length*110}">${Object.entries(extra).map(([o,t])=>{const A=P[p],B=P[o],c=relColor(t.join());return `<path d="M${A.x} ${A.y+22}Q${(A.x+B.x)/2} ${Math.max(A.y,B.y)+62} ${B.x} ${B.y+22}" fill="none" stroke="${c}" stroke-width="2"/><text x="${B.x}" y="${B.y+40}" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ink)" stroke="var(--card)" stroke-width="4" paint-order="stroke">${esc(t.join('、'))}</text>`}).join('')}${lines}${Object.keys(P).map(n=>`<g data-kin="${esc(n)}" tabindex="0"><title>${esc(tipText(n))}</title><rect x="${P[n].x-50}" y="${P[n].y-22}" width="100" height="44" rx="6" fill="${col(n)}" stroke="var(--ink)" stroke-width="${n===p?4:0}"/><text x="${P[n].x}" y="${P[n].y+5}" text-anchor="middle" font-size="15" fill="#fff">${esc(n)}</text></g>`).join('')}</svg>`;
 }
 
 let tips=[];
@@ -439,6 +457,7 @@ function fam(){
     const info=family.find(r=>r.rel==='簡介'&&r.a===kin),mine=family.filter(r=>r.b&&(r.a===kin||r.b===kin));
     const wasOpen=d.querySelector('#bio')?.dataset.who===kin&&d.querySelector('#bio').open;
     d.innerHTML=`<div class="row"><h2 style="margin:0;flex:1">${esc(kin)}</h2><button id="close">關閉</button></div>
+    ${infoCard(kin)}
     ${addBox(opts)}<p id="ferr" role="status"></p>
     ${kidBox()}
     <div class="seg">${mine.map(r=>{const o=r.a===kin?r.b:r.a,l=r.rel==='親子'?(r.a===kin?'子女':r.role||'父母'):r.rel==='配偶'?'夫妻':FAM.includes(r.rel)||r.a===kin?r.rel:o+'的'+r.rel+'是本人';return `<span class="chip">${esc(l)}　${esc(o)} <button data-unlink="${r.id}" aria-label="移除與${esc(o)}的關係" style="border:0;background:none;padding:0 4px">✕</button></span>`}).join('')}</div>
@@ -447,7 +466,7 @@ function fam(){
     <details class="box" id="bio" data-who="${esc(kin)}" ${wasOpen?'open':''}><summary>人物資料與改名</summary>
     <div class="row"><input id="newname" value="${esc(kin)}" aria-label="人物姓名"><button id="prename">改名</button></div>
     <label><input type="checkbox" id="intext" style="width:auto"> 事件內文的舊名字一起換</label>
-    <div class="form">${fieldNames().map(f=>`<label>${esc(f)}<input data-f="${esc(f)}" type="${f==='出生年月日'?'date':'text'}" value="${esc(info?.fields?.[f])}"></label>`).join('')}</div>
+    <div class="form">${fieldNames().map(f=>`<label>${esc(f)}<input data-f="${esc(f)}" type="${f==='出生年月日'?'date':'text'}" value="${esc(info?.fields?.[f]||signs(info?.fields?.['出生年月日'])[f])}"></label>`).join('')}</div>
     <label>補充（身分、來歷）<textarea id="pnote" rows="3">${esc(info?info.text:'')}</textarea></label><p><button class="main" id="psave">儲存資料</button></p>
     <div class="row"><input id="cname" placeholder="新欄位，如：星座" aria-label="新欄位名稱"><button id="cadd">新增欄位</button></div>
     <div class="row">${family.filter(r=>r.rel==='欄位').map(r=>`<button data-unlink="${r.id}">移除欄位：${esc(r.text)}</button>`).join('')}</div></details>`;
@@ -511,7 +530,7 @@ async function famClick(t){
     who=n;openFam(n);
   }else if(t.id==='psave'){
     if(!await saveProfile())return ferr('儲存失敗。');
-    ferr('已儲存。');
+    fam();ferr('已儲存。');
   }else{
     const n=$('#fname').value.trim(),r=$('#frel').value;
     if(!n||n===kin)return ferr('請輸入另一位家人的姓名。');
@@ -609,6 +628,10 @@ ${noteText}`;
 document.addEventListener('input',e=>{if(e.target.id==='note')noteText=e.target.value;
   if(e.target.id==='gfilter')document.querySelectorAll('[data-row]').forEach(r=>r.style.display=r.dataset.row.includes(e.target.value.trim())?'':'none')});
 document.addEventListener('change',e=>{if(e.target.id==='gsel'){grp=e.target.value;who='';render()}});
+document.addEventListener('change',e=>{
+  if(e.target.dataset.f!=='出生年月日')return;
+  Object.entries(signs(e.target.value)).forEach(([k,v])=>{const i=document.querySelector(`[data-f="${k}"]`);if(i&&v)i.value=v});
+});
 document.addEventListener('keydown',e=>{
   if(e.key==='Enter'&&!e.isComposing&&['fname','ocustom'].includes(e.target.id)){e.preventDefault();return $('[data-add]').click()}
   if(e.target.id==='q'&&e.key==='Enter'){q=e.target.value;render()}
