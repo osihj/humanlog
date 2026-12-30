@@ -253,6 +253,14 @@ main.wide{max-width:1480px}
 #side .pbody{padding:10px}
 @media(min-width:901px){header{padding:18px 0 8px}h1{font-size:2.4rem}#nav{margin-bottom:14px}}
 @media(max-width:900px){.split,.two{grid-template-columns:minmax(0,1fr)}#side{order:2;position:static;max-height:none}}
+/* 關係圖工具列：靠左一列、同一款圓框 */
+.bar.tb{justify-content:flex-start}
+.tb button,.tb select{height:40px;border:1px solid var(--green);border-radius:99px;background-color:#fff;color:#1f7a5c;font-weight:700;padding:5px 18px}
+.tb button.on,.tb button.main,.tb .gw.on select{background-color:var(--green);color:#fff}
+.gw{position:relative}
+.gw select{appearance:none;-webkit-appearance:none;width:auto;max-width:15em;padding-right:36px;cursor:pointer}
+.gw::after{content:"▾";position:absolute;right:16px;top:50%;transform:translateY(-50%);pointer-events:none;color:#1f7a5c}
+.gw.on::after{color:#fff}
 </style>
 </head>
 <body>
@@ -275,7 +283,7 @@ const say=t=>$('#msg').textContent=t;
 let mode='cal',month=today().slice(0,7),day=today();
 const COLORS=['#b5524a','#3d6f99','#4a7c59','#7a5c94','#a8662c','#2f7b82','#a35478','#7d6450','#67752f','#55639c'];
 const col=n=>{const i=names().sort().indexOf(n);return i<0?'#607080':COLORS[i%COLORS.length]};
-const relColor=t=>/敵|仇|爭|怨|對立|衝突|不滿|罰|忌/.test(t)?'#c0453a':/配偶|手足|親子|夫|妻|兄|弟|姊|妹/.test(t)?'#a86f12':/友|戀|盟|愛|信|支持|幫|合作/.test(t)?'#2f8a5b':/令|上司|下屬|主管|師|徒|指示/.test(t)?'#7e57a8':'#6f7d89';
+const relColor=t=>/上對下/.test(t)?'#7e57a8':/敵|仇|爭|怨|對立|衝突|不滿|罰|忌/.test(t)?'#c0453a':/配偶|手足|親子|夫|妻|兄|弟|姊|妹/.test(t)?'#a86f12':/友|戀|盟|愛|信|支持|幫|合作/.test(t)?'#2f8a5b':/令|上司|下屬|主管|師|徒|指示/.test(t)?'#7e57a8':'#6f7d89';
 
 function timeline(){
   const bar=`<div class="row"><button data-mode="cal" class="${mode==='cal'&&!q?'on':''}">月曆</button><button data-mode="list" class="${mode==='list'||q?'on':''}">列表</button><input id="q" aria-label="搜尋" placeholder="搜尋人物、地點、話語，按 Enter" value="${esc(q)}"></div>`;
@@ -324,9 +332,31 @@ const groups=()=>family.filter(r=>r.rel==='族群');
 const count=n=>events.filter(e=>list(e.people).includes(n)).length;
 function groupBar(){
   const g=groups().find(r=>r.id===grp);
-  return `<div class="bar"><select id="gsel" aria-label="族群"><option value="">所有族群</option>${groups().map(r=>`<option value="${r.id}" ${r.id===grp?'selected':''}>${esc(r.text)}（${r.members.length}）</option>`).join('')}</select>
-  ${g?'<button id="gedit">編輯</button>':''}<button id="gnew" aria-label="建立族群">＋族群</button>
-  <span class="sp"></span><button id="all" class="${!who&&!grp?'on':''}">全角色</button><button id="pick" class="${names().includes(who)?'on':''}">${names().includes(who)?esc(who):'找人物'} ▾</button><button id="addp" class="main">＋人物</button></div>`;
+  const sel=names().includes(who);
+  return `<div class="bar tb"><button id="all" class="${!who&&!grp?'on':''}">全角色</button><button id="pick" class="${sel?'on':''}">${sel?esc(who):'找人物'} ▾</button><span class="gw${g?' on':''}"><select id="gsel" aria-label="找群組"><option value="">找群組</option>${groups().map(r=>`<option value="${r.id}" ${r.id===grp?'selected':''}>${esc(r.text)}（${r.members.length}）</option>`).join('')}</select></span><button id="addp">＋人物</button><button id="gnew">＋族群</button>${g?'<button id="gedit">編輯族群</button><button id="chain" class="main">＋上對下</button>':''}</div>`;
+}
+function chainPane(){
+  const g=groups().find(r=>r.id===grp),m=g.members;
+  return `<div class="row"><h2 style="margin:0;flex:1">${esc(g.text)}：新增上對下</h2><button id="close">關閉</button></div>
+  <label>上位者（一位）<select id="cboss"><option value="">請選擇</option>${m.map(n=>`<option ${n===who?'selected':''}>${esc(n)}</option>`).join('')}</select></label>
+  <label>名稱（可不填）<input id="cnote" placeholder="如：指導、輔導、指派"></label>
+  <label>下位者（可多選）</label><div class="row"><input id="gfilter" placeholder="搜尋人物" aria-label="搜尋人物"><button id="gall">全選</button><button id="gnone">全不選</button></div>
+  <div class="row" style="max-height:35vh;overflow:auto">${m.map(n=>`<label class="chip" data-row="${esc(n)}"><input type="checkbox" data-sub="${esc(n)}"> ${esc(n)}</label>`).join('')}</div>
+  <p><button class="main" id="csave">一次加入</button></p><p id="ferr" role="status"></p>`;
+}
+async function chainSave(t){
+  const boss=$('#cboss').value,note=$('#cnote').value.trim(),subs=[...document.querySelectorAll('[data-sub]:checked')].map(i=>i.dataset.sub).filter(n=>n!==boss);
+  if(!boss)return ferr('請選擇上位者。');
+  if(!subs.length)return ferr('請至少勾選一位下位者。');
+  const rel='上對下'+(note?'·'+note:''),isChain=r=>r.rel.startsWith('上對下'),skip=[];
+  t.disabled=true;
+  for(const n of subs){
+    if(family.some(r=>isChain(r)&&r.a===n&&r.b===boss)){skip.push(n);continue}
+    const old=family.find(r=>isChain(r)&&r.a===boss&&r.b===n);
+    if(!await save('family',{id:old?.id||uid(),a:boss,b:n,rel,dir:'one'})){t.disabled=false;return ferr('儲存中斷，請再按一次。')}
+  }
+  pane='';who='';$('#fam').close();render();
+  say(`已加入 ${subs.length-skip.length} 筆上對下關係。${skip.length?'方向相反而略過：'+skip.join('、'):''}`);
 }
 function pickPane(){
   const g=groups().find(r=>r.id===grp),all=names().filter(n=>!g||g.members.includes(n)).sort((a,b)=>count(b)-count(a));
@@ -385,7 +415,7 @@ async function bulkSave(t){
 }
 
 // 單方關係：箭頭只指向對象（甲→乙）；其他關係視為雙方，兩端都有箭頭
-const ONEWAY=/單戀|暗戀|追求|崇拜|仰慕|欣賞|喜歡|討厭|怨恨|忌妒|嫉妒|不滿|處罰|照顧|依賴|親子|師徒|上司|下屬|主管|指示|命令/;
+const ONEWAY=/上對下|單戀|暗戀|追求|崇拜|仰慕|欣賞|喜歡|討厭|怨恨|忌妒|嫉妒|不滿|處罰|照顧|依賴|親子|師徒|上司|下屬|主管|指示|命令/;
 const arrowTo=(t,a,b,dir)=>!t?[]:(dir?dir==='one':ONEWAY.test(t))?[b]:[a,b];
 const arrowMark=l=>arrowTo(l.type,l.a,l.b,l.dir).length===1?'→':'↔';
 // 在人物資料裡手動指定過方向的關係，箭頭以它為準（不被事件蓋掉）
@@ -404,7 +434,7 @@ function graph(){
   const g=family.find(r=>r.id===grp&&r.rel==='族群');
   if(g)ns=ns.filter(n=>g.members.includes(n));
   let edges=Object.values(rel).filter(e=>e.a!==e.b&&ns.includes(e.a)&&ns.includes(e.b));const P={},focus=ns.includes(who)?who:'';
-  const legend=`<div class="legend">${[['#a86f12','家人'],['#2f8a5b','友好／戀情'],['#c0453a','對立'],['#7e57a8','上下指令'],['#6f7d89','其他']].map(([c,l])=>`<span><i style="background:${c}"></i>${l}</span>`).join('')}<span>→ 單方</span><span>↔ 雙方</span></div>`;
+  const legend=`<div class="legend">${[['#a86f12','家人'],['#2f8a5b','友好／戀情'],['#c0453a','對立'],['#7e57a8','上對下'],['#6f7d89','其他']].map(([c,l])=>`<span><i style="background:${c}"></i>${l}</span>`).join('')}<span>→ 單方</span><span>↔ 雙方</span></div>`;
   const near=n=>edges.flatMap(e=>e.a===n?[e.b]:e.b===n?[e.a]:[]);
   let ring;
   {const seen=[],walk=n=>{if(seen.includes(n)||!ns.includes(n))return;seen.push(n);near(n).forEach(walk)};
@@ -651,6 +681,7 @@ function fam(){
   const d=$('#fam');
   if(pane==='pick')d.innerHTML=pickPane();
   else if(pane==='group')d.innerHTML=groupPane();
+  else if(pane==='chain')d.innerHTML=chainPane();
   else d.innerHTML=addPane();
   if(!d.open)d.showModal();
 }
@@ -702,6 +733,7 @@ async function famClick(t){
   if(d.adopt!==undefined){const h=tips[d.adopt];t.disabled=true;if(!await save('family',{id:uid(),a:h.parent,b:h.to,rel:'親子',role:h.role}))return ferr('儲存失敗。');fam();return render()}
   if(d.ignore!==undefined){if(!await save('family',{id:uid(),a:'',b:'',rel:'忽略',text:tips[d.ignore].key}))return ferr('儲存失敗。');return fam()}
   if(t.id==='bai')return bulkParse(t);
+  if(t.id==='csave')return chainSave(t);
   if(t.id==='bsave')return bulkSave(t);
   if(t.id==='gall'||t.id==='gnone'){document.querySelectorAll('[data-row]').forEach(r=>{if(r.style.display!=='none')r.querySelector('input').checked=t.id==='gall'});return}
   if(t.id==='gsave'){
@@ -948,6 +980,7 @@ document.addEventListener('click',async e=>{
   else if(d.grp!==undefined){grp=d.grp;who=''}
   else if(t.id==='pick'){pane='pick';return fam()}
   else if(t.id==='gnew')return openGroup('');
+  else if(t.id==='chain'){pane='chain';return fam()}
   else if(t.id==='gedit')return openGroup(grp);
   else if(t.id==='all'){who='';grp='';editBio=''}
   else if(d.who){if(!groups().find(r=>r.id===grp)?.members.includes(d.who))grp='';return openFam(d.who)}
