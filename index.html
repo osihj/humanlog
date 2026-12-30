@@ -228,6 +228,7 @@ dialog .tree{margin:8px 0}
 .roc>div{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:3px}
 .roc input{padding-left:2px;padding-right:2px;text-align:center}
 .note{border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin-top:8px;font-size:.85rem;color:var(--dim)}
+#signbox{grid-column:1/-1;background:var(--soft);border-radius:10px;padding:8px;margin-top:8px}
 </style>
 </head>
 <body>
@@ -544,9 +545,9 @@ function fam(){
     const saved=!!(info?.text||Object.values(info?.fields||{}).some(Boolean));
     const bio=editBio===kin?`<div class="box"><div class="row"><input id="newname" value="${esc(kin)}" aria-label="人物姓名"><button id="prename">改名</button></div>
     <label><input type="checkbox" id="intext" style="width:auto"> 事件內文的舊名字一起換</label>
-    <div class="form">${fieldNames().map(f=>f==='出生年月日'?rocInput(info?.fields?.[f]):`<label>${esc(f)}${f==='性別'?`<select data-f="性別">${['','女','男'].map(o=>`<option value="${o}" ${info?.fields?.['性別']===o?'selected':''}>${o||'未指定'}</option>`).join('')}</select>`:`<input data-f="${esc(f)}" placeholder="${f==='出生地'?'如：新竹縣':f==='排行'?'1 為老大':''}" type="${f==='出生年月日'?'date':'text'}" value="${esc(info?.fields?.[f]||signs(info?.fields?.['出生年月日'])[f])}">`}</label>`).join('')}</div>
-    <label>補充（身分、來歷）<textarea id="pnote" rows="3">${esc(info?info.text:'')}</textarea></label><p><button class="main" id="psave">儲存資料</button> <button id="pcancel">取消</button></p></div>`
-      :infoCard(kin,mine.length?`<div class="seg">${mine.map(r=>{const o=r.a===kin?r.b:r.a,l=r.rel==='親子'?(r.a===kin?'子女':r.role||'父母'):r.rel==='配偶'?'夫妻':r.rel==='手足'?sibLabel(kin,o):FAM.includes(r.rel)||r.a===kin?r.rel:o+'的'+r.rel+'是本人';return `<span class="chip">${esc(l)}　${esc(o)} <button data-unlink="${r.id}" aria-label="移除與${esc(o)}的關係" style="border:0;background:none;padding:0 4px">✕</button></span>`}).join('')}</div>`:'',saved);
+    <div class="form">${fieldNames().map(f=>(f==='出生地'?'<div id="signbox" class="seg" hidden></div>':'')+(f==='出生年月日'?rocInput(info?.fields?.[f]):`<label>${esc(f)}${f==='性別'?`<select data-f="性別">${['','女','男'].map(o=>`<option value="${o}" ${info?.fields?.['性別']===o?'selected':''}>${o||'未指定'}</option>`).join('')}</select>`:`<input data-f="${esc(f)}" placeholder="${f==='出生地'?'如：新竹縣':f==='排行'?'1 為老大':''}" type="${f==='出生年月日'?'date':'text'}" value="${esc(info?.fields?.[f]||signs(info?.fields?.['出生年月日'])[f])}">`}</label>`)).join('')}</div>
+    <label>補充（身分、來歷）<textarea id="pnote" rows="3">${esc(info?info.text:'')}</textarea></label>${mine.some(r=>r.rel==='手足')?`<label>手足連結（點 ✕ 移除）</label><div class="seg">${mine.filter(r=>r.rel==='手足').map(r=>{const o=r.a===kin?r.b:r.a;return `<span class="chip">${esc(o)} <button data-unlink="${r.id}" aria-label="移除與${esc(o)}的手足關係" style="border:0;background:none;padding:0 4px">✕</button></span>`}).join('')}</div>`:''}<p><button class="main" id="psave">儲存資料</button> <button id="pcancel">取消</button></p></div>`
+      :infoCard(kin,mine.length?`<div class="seg">${mine.filter(r=>r.rel!=='手足').map(r=>{const o=r.a===kin?r.b:r.a,l=r.rel==='親子'?(r.a===kin?'子女':r.role||'父母'):r.rel==='配偶'?'夫妻':r.rel==='手足'?sibLabel(kin,o):FAM.includes(r.rel)||r.a===kin?r.rel:o+'的'+r.rel+'是本人';return `<span class="chip">${esc(l)}　${esc(o)} <button data-unlink="${r.id}" aria-label="移除與${esc(o)}的關係" style="border:0;background:none;padding:0 4px">✕</button></span>`}).join('')}</div>`:'',saved);
     const quick=d.querySelector('#quick'),openQuick=quick?.dataset.who===kin&&quick.open;
     d.innerHTML=`<div class="row"><span style="flex:1">${editBio===kin?`<h2 style="margin:0">編輯 ${esc(kin)}</h2>`:''}</span><button id="close">關閉</button></div>
     ${bio}
@@ -567,6 +568,7 @@ async function famClick(t){
   if(t.id==='close'){editBio='';return $('#fam').close()}
   if(t.id==='pedit'){editBio=kin;return fam()}
   if(t.id==='pcancel'){editBio='';return fam()}
+  if(d.sign){document.querySelector(`[data-f="${d.sign}"]`).value=d.v;$('#signbox').hidden=true;return}
   if(d.rel!==undefined){
     lastRel=d.rel;$('#frel').value=$('#otype').value=d.rel;
     document.querySelectorAll('[data-rel]').forEach(b=>b.setAttribute('aria-pressed',b===t));
@@ -744,6 +746,15 @@ document.addEventListener('input',e=>{
   h.value=ok?iso:'';h.dataset.bad=!ok&&(y||m||d)?'1':'';
   if(ok)Object.entries(signs(iso)).forEach(([k,v])=>{const i=document.querySelector(`[data-f="${k}"]`);if(i&&v)i.value=v});
 });
+const SIGNS={生肖:[...'鼠牛虎兔龍蛇馬羊猴雞狗豬'],星座:['牡羊座','金牛座','雙子座','巨蟹座','獅子座','處女座','天秤座','天蠍座','射手座','摩羯座','水瓶座','雙魚座']};
+function showSigns(e){
+  const box=$('#signbox'),f=e.target.dataset?.f;
+  if(!box||!e.target.matches('input,textarea,select'))return;
+  box.hidden=!SIGNS[f];
+  if(SIGNS[f])box.innerHTML=SIGNS[f].map(v=>`<button type="button" data-sign="${f}" data-v="${v}">${v}</button>`).join('');
+}
+document.addEventListener('focusin',showSigns);
+document.addEventListener('input',showSigns);
 document.addEventListener('keydown',e=>{
   if(e.key==='Enter'&&!e.isComposing&&['fname','ocustom'].includes(e.target.id)){e.preventDefault();return $('[data-add]').click()}
   if(e.target.id==='q'&&e.key==='Enter'){q=e.target.value;render()}
