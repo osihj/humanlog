@@ -370,7 +370,7 @@ const head=(x,y,ux,uy,c)=>{const X=x-ux*8,Y=y-uy*8;return `<path d="M${x} ${y}L$
 function graph(){
   let ns=names(); if(!ns.length)return '<p>尚無人物。記下第一件事，關係圖就會長出來。</p>';
   const rel={};
-  family.forEach(r=>{if(!r.b)return;const k=[r.a,r.b].sort().join('|'),t=r.rel==='配偶'?'夫妻':r.rel;rel[k]={a:r.a,b:r.b,type:rel[k]?rel[k].type+'、'+t:t,to:[...(rel[k]?.to||[]),...arrowTo(t,r.a,r.b)]}});
+  family.forEach(r=>{if(!r.b)return;const k=[r.a,r.b].sort().join('|'),t=r.rel==='配偶'?'夫妻':r.rel;rel[k]={a:r.a,b:r.b,type:rel[k]?rel[k].type+'、'+t:t,to:[...(rel[k]?.to||[]),...arrowTo(t,r.a,r.b,r.dir)]}});
   sorted().forEach(e=>{
     const p=list(e.people);
     p.forEach((a,i)=>p.slice(i+1).forEach(b=>{const k=[a,b].sort().join('|');rel[k]=rel[k]||{a,b,type:''}}));
@@ -486,7 +486,7 @@ function tree(p){
     if(!(o in gen)){gen[o]=gen[n]+(r.rel!=='親子'?0:r.a===n?1:-1);todo.push(o)}
   });
   const extra={},latest={},to={},point=(o,l)=>(to[o]=to[o]||new Set(),l.forEach(n=>to[o].add(n))),add=(o,t)=>(extra[o]=extra[o]||[]).includes(t)||extra[o].push(t);
-  family.filter(r=>r.b&&!FAM.includes(r.rel)).forEach(r=>{if(r.a===p||r.b===p)point(r.a===p?r.b:r.a,arrowTo(r.rel,r.a,r.b));if(r.a===p)add(r.b,r.rel);else if(r.b===p)add(r.a,/單戀|暗戀|追求/.test(r.rel)?r.rel+'本人':r.rel)});
+  family.filter(r=>r.b&&!FAM.includes(r.rel)).forEach(r=>{if(r.a===p||r.b===p)point(r.a===p?r.b:r.a,arrowTo(r.rel,r.a,r.b,r.dir));if(r.a===p)add(r.b,r.rel);else if(r.b===p)add(r.a,/單戀|暗戀|追求/.test(r.rel)&&r.dir!=='both'?r.rel+'本人':r.rel)});
   sorted().forEach(e=>list(e.links).forEach(l=>{const o=l.a===p?l.b:l.b===p?l.a:'';if(o&&o!==p&&l.type)latest[o]=l}));
   Object.entries(latest).forEach(([o,l])=>{const t=l.type;to[o]=new Set(arrowTo(t,l.a,l.b,l.dir));if(!(SPOUSE.test(t)&&links.some(r=>r.rel==='配偶'&&[r.a,r.b].includes(p)&&[r.a,r.b].includes(o))))add(o,t)});
   Object.keys(extra).forEach(o=>{if(!(o in gen)){gen[o]=0;todo.push(o)}});
@@ -573,6 +573,42 @@ function addBox(opts){
   <input type="hidden" id="frel" value="${esc(lastRel)}"><input type="hidden" id="otype" value="${esc(lastRel)}">
   <div class="row"><input id="ocustom" placeholder="關係名稱，如：同事" aria-label="自訂關係名稱" ${lastRel===''?'':'hidden'}><input id="fname" list="people" placeholder="輸入姓名，按 Enter 加入" aria-label="姓名" autocomplete="off"><datalist id="people">${opts}</datalist><button class="main" id="${isFam(lastRel)?'fadd':'oadd'}" data-add>加入</button></div></div>`;
 }
+// 已建立的關係：點名稱就地修改，✕ 移除
+function relList(mine){
+  const plain='border:0;background:none;padding:0 4px';
+  const rows=mine.map(r=>{
+    const o=r.a===kin?r.b:r.a,fm=FAM.includes(r.rel),to=arrowTo(r.rel,r.a,r.b,r.dir);
+    const type=r.rel==='親子'?(r.a===kin?'子女':r.role||'父母'):r.rel==='配偶'?'夫妻':r.rel==='手足'?'手足':'';
+    const dir=to.length===2?'both':to[0]===o?'out':'in';
+    const label=fm?`${r.rel==='手足'?sibLabel(kin,o):type}　${o}`:`${r.rel} ${{both:'↔',out:'→',in:'←'}[dir]} ${o}`;
+    const types=['母親','父親',...(type==='父母'?['父母']:[]),'子女','夫妻','手足',''];
+    const pick=(list,v)=>list.map(([k,l])=>`<option value="${esc(k)}" ${k===v?'selected':''}>${esc(l)}</option>`).join('');
+    const fromEvent=events.some(e=>list(e.links).some(l=>[l.a,l.b].includes(kin)&&[l.a,l.b].includes(o)));
+    return {chip:`<span class="chip"><button data-redit="${r.id}" style="${plain}" aria-label="修改與${esc(o)}的關係">${esc(label)} ✎</button><button data-unlink="${r.id}" aria-label="移除與${esc(o)}的關係" style="${plain}">✕</button></span>`,
+    form:`<div class="box" data-rform="${r.id}" hidden><b>修改與 ${esc(o)} 的關係</b>
+    <div class="row"><select data-etype aria-label="關係類型">${pick(types.map(v=>[v,v||'其他關係']),type)}</select><input data-ename placeholder="關係名稱" aria-label="關係名稱" value="${esc(fm?'':r.rel)}" ${type?'hidden':''}><select data-edir aria-label="方向" ${type?'hidden':''}>${pick([['both',kin+' ↔ '+o],['out',kin+' → '+o],['in',o+' → '+kin]],fm?'both':dir)}</select></div>
+    ${fromEvent?'<p><small>事件裡也記了兩人的關係，圖上箭頭以事件為準，請一併到該事件修改。</small></p>':''}
+    <div class="row"><button class="main" data-rsave="${r.id}">儲存修改</button><button data-redit="${r.id}">取消</button></div></div>`};
+  });
+  return `<label>已建立的關係（點 ✎ 修改，✕ 移除）</label><div class="seg">${rows.map(x=>x.chip).join('')}</div>${rows.map(x=>x.form).join('')}`;
+}
+async function saveRel(id,t){
+  const r=family.find(x=>x.id===id),box=t.closest('[data-rform]'),v=k=>box.querySelector(`[data-${k}]`).value.trim();
+  const o=r.a===kin?r.b:r.a,type=v('etype'),item={...r};delete item.dir;delete item.role;
+  if(type){
+    const up=['母親','父親','父母'].includes(type);
+    Object.assign(item,{a:up?o:kin,b:up?kin:o,rel:up||type==='子女'?'親子':type==='夫妻'?'配偶':type,
+      role:up?(type==='父母'?'':type):type==='子女'&&r.a===kin?r.role||'':''});
+  }else{
+    let name=v('ename');const dir=v('edir');if(SPOUSE.test(name))name='配偶';
+    if(!name||(name!=='配偶'&&[...FAM,'忽略','族群','簡介','欄位'].includes(name)))return ferr('請輸入自訂關係名稱（家人請用類型選單）。');
+    Object.assign(item,{a:dir==='in'?o:kin,b:dir==='in'?kin:o,rel:name,dir:dir==='both'?'both':'one'});
+  }
+  const pair=x=>x.id!==id&&[x.a,x.b].includes(kin)&&[x.a,x.b].includes(o);
+  if(family.some(x=>pair(x)&&(FAM.includes(item.rel)?FAM.includes(x.rel):x.rel===item.rel&&x.a===item.a)))return ferr('兩人已有相同或衝突的關係，請先移除那一筆。');
+  if(!await saveProfile()||!await save('family',item))return ferr('儲存失敗。');
+  fam();render();ferr('關係已更新。');
+}
 function fam(){
   const d=$('#fam'),opts=names().map(n=>`<option value="${esc(n)}">`).join('');
   if(pane==='pick')d.innerHTML=pickPane();
@@ -584,7 +620,7 @@ function fam(){
     const bio=editBio===kin?`<div class="box"><div class="row"><input id="newname" value="${esc(kin)}" aria-label="人物姓名"><button id="prename">改名</button></div>
     <label><input type="checkbox" id="intext" style="width:auto"> 事件內文的舊名字一起換</label>
     <div class="form">${fieldNames().map(f=>(f==='出生地'?'<div id="signbox" class="seg" hidden></div>':'')+(f==='出生年月日'?rocInput(info?.fields?.[f]):`<label>${esc(f)}${f==='性別'?`<select data-f="性別">${['','女','男'].map(o=>`<option value="${o}" ${info?.fields?.['性別']===o?'selected':''}>${o||'未指定'}</option>`).join('')}</select>`:`<input data-f="${esc(f)}" placeholder="${f==='出生地'?'如：新竹縣':f==='排行'?'1 為老大':''}" type="${f==='出生年月日'?'date':'text'}" value="${esc(info?.fields?.[f]||signs(info?.fields?.['出生年月日'])[f])}">`}</label>`)).join('')}</div>
-    <label>補充（身分、來歷）<textarea id="pnote" rows="3">${esc(info?info.text:'')}</textarea></label>${mine.length?`<label>已建立的關係（點 ✕ 移除）</label><div class="seg">${mine.map(r=>{const o=r.a===kin?r.b:r.a,l=r.rel==='親子'?(r.a===kin?'子女':r.role||'父母'):r.rel==='配偶'?'夫妻':r.rel==='手足'?sibLabel(kin,o):r.a===kin?r.rel:r.rel+'（對方→本人）';return `<span class="chip">${esc(l)}　${esc(o)} <button data-unlink="${r.id}" aria-label="移除與${esc(o)}的關係" style="border:0;background:none;padding:0 4px">✕</button></span>`}).join('')}</div>`:''}<p><button class="main" id="psave">儲存資料</button> <button id="pcancel">取消</button></p></div>`
+    <label>補充（身分、來歷）<textarea id="pnote" rows="3">${esc(info?info.text:'')}</textarea></label>${mine.length?relList(mine):''}<p><button class="main" id="psave">儲存資料</button> <button id="pcancel">取消</button></p></div>`
       :infoCard(kin,'',saved);
     const quick=d.querySelector('#quick'),openQuick=quick?.dataset.who===kin&&quick.open;
     d.innerHTML=`<div class="row"><span style="flex:1">${editBio===kin?`<h2 style="margin:0">編輯 ${esc(kin)}</h2>`:''}</span><button id="close">關閉</button></div>
@@ -614,6 +650,8 @@ async function famClick(t){
     $('[data-add]').id=isFam(d.rel)?'fadd':'oadd';
     return $(d.rel===''?'#ocustom':'#fname').focus();
   }
+  if(d.redit){const f=$(`[data-rform="${d.redit}"]`);f.hidden=!f.hidden;return}
+  if(d.rsave)return saveRel(d.rsave,t);
   if(d.unlink){if(t.textContent!=='確定移除？'){t.style.color='var(--seal)';t.textContent='確定移除？';return}await remove('family',d.unlink);return fam()}
   const info=n=>family.find(r=>r.rel==='簡介'&&r.a===n);
   if(d.pick!==undefined){who=d.pick;$('#fam').close();return render()}
@@ -840,6 +878,7 @@ function showSigns(e){
 }
 document.addEventListener('focusin',showSigns);
 document.addEventListener('input',showSigns);
+document.addEventListener('change',e=>{const t=e.target;if(t.dataset.etype===undefined)return;t.closest('[data-rform]').querySelectorAll('[data-ename],[data-edir]').forEach(x=>x.hidden=!!t.value)});
 document.addEventListener('keydown',e=>{
   if(e.key==='Enter'&&!e.isComposing&&['fname','ocustom'].includes(e.target.id)){e.preventDefault();return $('[data-add]').click()}
   if(e.target.id==='q'&&e.key==='Enter'){q=e.target.value;render()}
