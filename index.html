@@ -283,7 +283,9 @@ const say=t=>$('#msg').textContent=t;
 let mode='cal',month=today().slice(0,7),day=today();
 const COLORS=['#b5524a','#3d6f99','#4a7c59','#7a5c94','#a8662c','#2f7b82','#a35478','#7d6450','#67752f','#55639c'];
 const col=n=>{const i=names().sort().indexOf(n);return i<0?'#607080':COLORS[i%COLORS.length]};
-const relColor=t=>/上對下/.test(t)?'#7e57a8':/敵|仇|爭|怨|對立|衝突|不滿|罰|忌/.test(t)?'#c0453a':/配偶|手足|親子|夫|妻|兄|弟|姊|妹/.test(t)?'#a86f12':/友|戀|盟|愛|信|支持|幫|合作/.test(t)?'#2f8a5b':/令|上司|下屬|主管|師|徒|指示/.test(t)?'#7e57a8':'#6f7d89';
+// 職稱關係：存成「輔導→組員」，舊的「上對下·輔導」也認得
+const chain=t=>{const m=/^(?:上對下(?:·(.*))?|(.+)→(.+))$/.exec(t);return m&&[m[2]||m[1]||'上級',m[3]||'組員']};
+const relColor=t=>/上對下|→/.test(t)?'#7e57a8':/敵|仇|爭|怨|對立|衝突|不滿|罰|忌/.test(t)?'#c0453a':/配偶|手足|親子|夫|妻|兄|弟|姊|妹/.test(t)?'#a86f12':/友|戀|盟|愛|信|支持|幫|合作/.test(t)?'#2f8a5b':/令|上司|下屬|主管|師|徒|指示/.test(t)?'#7e57a8':'#6f7d89';
 
 function timeline(){
   const bar=`<div class="row"><button data-mode="cal" class="${mode==='cal'&&!q?'on':''}">月曆</button><button data-mode="list" class="${mode==='list'||q?'on':''}">列表</button><input id="q" aria-label="搜尋" placeholder="搜尋人物、地點、話語，按 Enter" value="${esc(q)}"></div>`;
@@ -333,22 +335,23 @@ const count=n=>events.filter(e=>list(e.people).includes(n)).length;
 function groupBar(){
   const g=groups().find(r=>r.id===grp);
   const sel=names().includes(who);
-  return `<div class="bar tb"><button id="all" class="${!who&&!grp?'on':''}">全角色</button><button id="pick" class="${sel?'on':''}">${sel?esc(who):'找人物'} ▾</button><span class="gw${g?' on':''}"><select id="gsel" aria-label="找群組"><option value="">找群組</option>${groups().map(r=>`<option value="${r.id}" ${r.id===grp?'selected':''}>${esc(r.text)}（${r.members.length}）</option>`).join('')}</select></span><button id="addp">＋人物</button><button id="gnew">＋族群</button>${g?'<button id="gedit">編輯族群</button><button id="chain" class="main">＋上對下</button>':''}</div>`;
+  return `<div class="bar tb"><button id="all" class="${!who&&!grp?'on':''}">全角色</button><button id="pick" class="${sel?'on':''}">${sel?esc(who):'找人物'} ▾</button><span class="gw${g?' on':''}"><select id="gsel" aria-label="找群組"><option value="">找群組</option>${groups().map(r=>`<option value="${r.id}" ${r.id===grp?'selected':''}>${esc(r.text)}（${r.members.length}）</option>`).join('')}</select></span><button id="addp">＋人物</button><button id="gnew">＋族群</button>${g?'<button id="gedit">編輯族群</button><button id="chain" class="main">＋分配職稱</button>':''}</div>`;
 }
 function chainPane(){
   const g=groups().find(r=>r.id===grp),m=g.members;
-  return `<div class="row"><h2 style="margin:0;flex:1">${esc(g.text)}：新增上對下</h2><button id="close">關閉</button></div>
-  <label>上位者（一位）<select id="cboss"><option value="">請選擇</option>${m.map(n=>`<option ${n===who?'selected':''}>${esc(n)}</option>`).join('')}</select></label>
-  <label>名稱（可不填）<input id="cnote" placeholder="如：指導、輔導、指派"></label>
-  <label>下位者（可多選）</label><div class="row"><input id="gfilter" placeholder="搜尋人物" aria-label="搜尋人物"><button id="gall">全選</button><button id="gnone">全不選</button></div>
+  return `<div class="row"><h2 style="margin:0;flex:1">${esc(g.text)}：分配職稱</h2><button id="close">關閉</button></div>
+  <label>帶領的人（一位）<select id="cboss"><option value="">請選擇</option>${m.map(n=>`<option ${n===who?'selected':''}>${esc(n)}</option>`).join('')}</select></label>
+  <div class="row"><label>他的職稱<input id="ctop" value="輔導"></label><label>成員的職稱<input id="clow" value="組員"></label></div>
+  <label>成員（可多選）</label><div class="row"><input id="gfilter" placeholder="搜尋人物" aria-label="搜尋人物"><button id="gall">全選</button><button id="gnone">全不選</button></div>
   <div class="row" style="max-height:35vh;overflow:auto">${m.map(n=>`<label class="chip" data-row="${esc(n)}"><input type="checkbox" data-sub="${esc(n)}"> ${esc(n)}</label>`).join('')}</div>
   <p><button class="main" id="csave">一次加入</button></p><p id="ferr" role="status"></p>`;
 }
 async function chainSave(t){
-  const boss=$('#cboss').value,note=$('#cnote').value.trim(),subs=[...document.querySelectorAll('[data-sub]:checked')].map(i=>i.dataset.sub).filter(n=>n!==boss);
-  if(!boss)return ferr('請選擇上位者。');
-  if(!subs.length)return ferr('請至少勾選一位下位者。');
-  const rel='上對下'+(note?'·'+note:''),isChain=r=>r.rel.startsWith('上對下'),skip=[];
+  const boss=$('#cboss').value,top=$('#ctop').value.replace(/[→、]/g,'').trim(),low=$('#clow').value.replace(/[→、]/g,'').trim(),subs=[...document.querySelectorAll('[data-sub]:checked')].map(i=>i.dataset.sub).filter(n=>n!==boss);
+  if(!boss)return ferr('請選擇帶領的人。');
+  if(!subs.length)return ferr('請至少勾選一位成員。');
+  if(!top||!low)return ferr('請填寫兩個職稱。');
+  const rel=top+'→'+low,isChain=r=>!!chain(r.rel),skip=[];
   t.disabled=true;
   for(const n of subs){
     if(family.some(r=>isChain(r)&&r.a===n&&r.b===boss)){skip.push(n);continue}
@@ -356,7 +359,7 @@ async function chainSave(t){
     if(!await save('family',{id:old?.id||uid(),a:boss,b:n,rel,dir:'one'})){t.disabled=false;return ferr('儲存中斷，請再按一次。')}
   }
   pane='';who='';$('#fam').close();render();
-  say(`已加入 ${subs.length-skip.length} 筆上對下關係。${skip.length?'方向相反而略過：'+skip.join('、'):''}`);
+  say(`已把 ${subs.length-skip.length} 位設為${boss}的${low}。${skip.length?'方向相反而略過：'+skip.join('、'):''}`);
 }
 function pickPane(){
   const g=groups().find(r=>r.id===grp),all=names().filter(n=>!g||g.members.includes(n)).sort((a,b)=>count(b)-count(a));
@@ -415,7 +418,7 @@ async function bulkSave(t){
 }
 
 // 單方關係：箭頭只指向對象（甲→乙）；其他關係視為雙方，兩端都有箭頭
-const ONEWAY=/上對下|單戀|暗戀|追求|崇拜|仰慕|欣賞|喜歡|討厭|怨恨|忌妒|嫉妒|不滿|處罰|照顧|依賴|親子|師徒|上司|下屬|主管|指示|命令/;
+const ONEWAY=/上對下|→|單戀|暗戀|追求|崇拜|仰慕|欣賞|喜歡|討厭|怨恨|忌妒|嫉妒|不滿|處罰|照顧|依賴|親子|師徒|上司|下屬|主管|指示|命令/;
 const arrowTo=(t,a,b,dir)=>!t?[]:(dir?dir==='one':ONEWAY.test(t))?[b]:[a,b];
 const arrowMark=l=>arrowTo(l.type,l.a,l.b,l.dir).length===1?'→':'↔';
 // 在人物資料裡手動指定過方向的關係，箭頭以它為準（不被事件蓋掉）
@@ -435,6 +438,9 @@ function graph(){
   if(g)ns=ns.filter(n=>g.members.includes(n));
   let edges=Object.values(rel).filter(e=>e.a!==e.b&&ns.includes(e.a)&&ns.includes(e.b));const P={},focus=ns.includes(who)?who:'';
   const legend=`<div class="legend">${[['#a86f12','家人'],['#2f8a5b','友好／戀情'],['#c0453a','對立'],['#7e57a8','上對下'],['#6f7d89','其他']].map(([c,l])=>`<span><i style="background:${c}"></i>${l}</span>`).join('')}<span>→ 單方</span><span>↔ 雙方</span></div>`;
+  const role={};
+  family.forEach(r=>{const c=r.b&&chain(r.rel);if(c&&ns.includes(r.a)&&ns.includes(r.b)){role[r.a]=c[0];role[r.b]=role[r.b]||c[1]}});
+  const shown=t=>t.split('、').filter(x=>!chain(x)).join('、');
   const near=n=>edges.flatMap(e=>e.a===n?[e.b]:e.b===n?[e.a]:[]);
   let ring;
   {const seen=[],walk=n=>{if(seen.includes(n)||!ns.includes(n))return;seen.push(n);near(n).forEach(walk)};
@@ -444,23 +450,23 @@ function graph(){
   const main=e=>!focus||(!!e.type&&(e.a===focus||e.b===focus));
   const lit=new Set([focus,...edges.filter(main).flatMap(e=>[e.a,e.b])]);
   const lines=edges.map(e=>`<line x1="${P[e.a].x}" y1="${P[e.a].y}" x2="${P[e.b].x}" y2="${P[e.b].y}" stroke="${relColor(e.type)}" stroke-width="${focus&&main(e)?3:1.5}" opacity="${main(e)?.85:.12}"/>`).join('');
-  const boxes=Object.values(P).map(({x,y})=>[x-34,y-34,68,86]);
+  const boxes=Object.values(P).map(({x,y})=>[x-34,y-34,68,102]);
   const hits=b=>boxes.filter(o=>b[0]<o[0]+o[2]&&o[0]<b[0]+b[2]&&b[1]<o[1]+o[3]&&o[1]<b[1]+b[3]).length;
   // 箭頭貼在圓圈外緣；從下方進來的線要再退後，避免被姓名蓋住
   const arrows=edges.map(e=>[...new Set(e.to||[])].map(n=>{
     const N=P[n],O=P[n===e.a?e.b:e.a],L=Math.hypot(O.x-N.x,O.y-N.y),ux=(O.x-N.x)/L,uy=(O.y-N.y)/L;
-    const d=uy>.75&&[...n].length>2?54:31,x=N.x+ux*d,y=N.y+uy*d,X=x+ux*11,Y=y+uy*11;
+    const d=uy>.75?(role[n]?70:[...n].length>2?54:31):31,x=N.x+ux*d,y=N.y+uy*d,X=x+ux*11,Y=y+uy*11;
     boxes.push([(x+X)/2-7,(y+Y)/2-7,14,14]);
     return `<path d="M${x} ${y}L${X-uy*5.5} ${Y+ux*5.5}L${X+uy*5.5} ${Y-ux*5.5}Z" fill="${relColor(e.type)}" opacity="${main(e)?1:.12}"/>`;
   }).join('')).join('');
-  const labels=edges.filter(e=>e.type&&main(e)).map(e=>{
-    const A=P[e.a],B=P[e.b],rows=[...e.type].join('').match(/.{1,6}/gu),w=Math.max(...rows.map(r=>[...r].length))*13+14,h=rows.length*16+6;
+  const labels=edges.filter(e=>shown(e.type)&&main(e)).map(e=>{
+    const A=P[e.a],B=P[e.b],rows=shown(e.type).match(/.{1,6}/gu),w=Math.max(...rows.map(r=>[...r].length))*13+14,h=rows.length*16+6;
     const at=k=>[A.x+(B.x-A.x)*k-w/2,A.y+(B.y-A.y)*k-h/2,w,h];
     const b=[.5,.4,.6,.31,.69,.23,.77].map(at).reduce((best,c)=>hits(c)<hits(best)?c:best);
     boxes.push(b);const c=relColor(e.type);
     return `<rect x="${b[0]}" y="${b[1]}" width="${w}" height="${h}" rx="8" fill="var(--card)" stroke="${c}"/>${rows.map((r,i)=>`<text x="${b[0]+w/2}" y="${b[1]+16+i*16}" text-anchor="middle" font-size="13" fill="var(--ink)">${esc(r)}</text>`).join('')}`}).join('');
   const nodes=Object.keys(P).map(n=>{const {x,y}=P[n];
-    return `<g data-who="${esc(n)}" tabindex="0" aria-label="${esc(n)}" opacity="${!focus||lit.has(n)?1:.25}">${n===focus?`<circle cx="${x}" cy="${y}" r="36" fill="none" stroke="var(--sun)" stroke-width="7"/>`:''}<title>${esc(tipText(n))}</title><circle cx="${x}" cy="${y}" r="29" fill="var(--card)" stroke="${col(n)}" stroke-width="1.5"/><circle cx="${x}" cy="${y}" r="25" fill="${col(n)}"/><text x="${x}" y="${y+5.5}" text-anchor="middle" font-size="16" font-weight="700" fill="#fff">${esc([...n].slice(-2).join(''))}</text><text x="${x}" y="${y+46}" text-anchor="middle" font-size="14" font-weight="700" fill="var(--ink)" stroke="var(--card)" stroke-width="4" paint-order="stroke">${[...n].length>2?esc(n):''}</text></g>`}).join('');
+    return `<g data-who="${esc(n)}" tabindex="0" aria-label="${esc(n)}" opacity="${!focus||lit.has(n)?1:.25}">${n===focus?`<circle cx="${x}" cy="${y}" r="36" fill="none" stroke="var(--sun)" stroke-width="7"/>`:''}<title>${esc(tipText(n))}</title><circle cx="${x}" cy="${y}" r="29" fill="var(--card)" stroke="${col(n)}" stroke-width="1.5"/><circle cx="${x}" cy="${y}" r="25" fill="${col(n)}"/><text x="${x}" y="${y+5.5}" text-anchor="middle" font-size="16" font-weight="700" fill="#fff">${esc([...n].slice(-2).join(''))}</text><text x="${x}" y="${y+46}" text-anchor="middle" font-size="14" font-weight="700" fill="var(--ink)" stroke="var(--card)" stroke-width="4" paint-order="stroke">${[...n].length>2?esc(n):''}</text>${role[n]?`<text x="${x}" y="${y+([...n].length>2?64:48)}" text-anchor="middle" font-size="13" font-weight="700" fill="#7e57a8" stroke="var(--card)" stroke-width="4" paint-order="stroke">${esc(role[n])}</text>`:''}</g>`}).join('');
   return `<div style="overflow:auto"><svg id="gsvg" viewBox="0 0 ${S} ${S}" style="display:block;margin:auto;max-width:${Math.round(S)}px;min-width:${Math.round(Math.min(S*.85,520))}px">${lines}${arrows}${nodes}${labels}</svg></div>`+legend;
 }
 
@@ -552,7 +558,7 @@ function tree(p){
     if(!(o in gen)){gen[o]=gen[n]+(r.rel!=='親子'?0:r.a===n?1:-1);todo.push(o)}
   });
   const extra={},latest={},to={},point=(o,l)=>(to[o]=to[o]||new Set(),l.forEach(n=>to[o].add(n))),add=(o,t)=>(extra[o]=extra[o]||[]).includes(t)||extra[o].push(t);
-  family.filter(r=>r.b&&!FAM.includes(r.rel)).forEach(r=>{if(r.a===p||r.b===p)point(r.a===p?r.b:r.a,arrowTo(r.rel,r.a,r.b,r.dir));if(r.a===p)add(r.b,r.rel);else if(r.b===p)add(r.a,/單戀|暗戀|追求/.test(r.rel)&&r.dir!=='both'?r.rel+'本人':r.rel)});
+  family.filter(r=>r.b&&!FAM.includes(r.rel)).forEach(r=>{if(r.a===p||r.b===p)point(r.a===p?r.b:r.a,arrowTo(r.rel,r.a,r.b,r.dir));const c=chain(r.rel);if(r.a===p)add(r.b,c?c[1]:r.rel);else if(r.b===p)add(r.a,c?c[0]:/單戀|暗戀|追求/.test(r.rel)&&r.dir!=='both'?r.rel+'本人':r.rel)});
   sorted().forEach(e=>list(e.links).forEach(l=>{const o=l.a===p?l.b:l.b===p?l.a:'';if(o&&o!==p&&l.type)latest[o]=l}));
   Object.entries(latest).forEach(([o,l])=>{const t=l.type;to[o]=new Set(arrowTo(t,l.a,l.b,l.dir));if(!(SPOUSE.test(t)&&links.some(r=>r.rel==='配偶'&&[r.a,r.b].includes(p)&&[r.a,r.b].includes(o))))add(o,t)});
   Object.keys(extra).forEach(o=>{const f=fixedTo(p,o);if(f)to[o]=new Set(f)});
