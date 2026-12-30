@@ -227,6 +227,7 @@ dialog .tree{margin:8px 0}
 .roc{margin-top:10px;color:var(--dim);font-size:.9rem;min-width:0}
 .roc>div{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:3px}
 .roc input{padding-left:2px;padding-right:2px;text-align:center}
+.note{border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin-top:8px;font-size:.85rem;color:var(--dim)}
 </style>
 </head>
 <body>
@@ -404,7 +405,7 @@ function person(){
   const card1=infoCard(who,'',true).replace(/<button id="pedit">.*?<\/button>/,`<button data-who="${esc(who)}">編輯資料與關係</button>`);
   const tabs=[['tree','樹狀圖'],['quote','關鍵話語'],['rel','關係演變'],['story','生平故事']];
   const none='<p><small>尚無紀錄</small></p>';
-  const body={tree:()=>`<div class="ptree">${tree(who)}</div><small>藍：親子　紅：夫妻　綠虛線：手足　弧線：其他。點方塊切換人物。</small>`,
+  const body={tree:()=>`<div class="ptree">${tree(who)}</div>${treeNote(who)}`,
     quote:()=>quotes.join('')||none,rel:()=>rels.join('')||none,story:()=>mine.map(card).join('')||none}[ptab]();
   return `${card1}<div class="ptabs" role="tablist">${tabs.map(([k,l])=>`<button role="tab" aria-selected="${k===ptab}" data-ptab="${k}">${l}${k==='story'?`（${mine.length}）`:''}</button>`).join('')}</div><div class="pbody">${body}</div>`;
 }
@@ -417,6 +418,10 @@ function cmpAge(a,b){
   if(m&&n)return m-n;
   const d=x['出生年月日'],e=y['出生年月日'];
   return d&&e?d.localeCompare(e):0;
+}
+function treeNote(p){
+  const g=sibsOf(p),unsure=g.some((a,i)=>g.slice(i+1).some(b=>!cmpAge(a,b)));
+  return `<div class="note">藍線：親子　紅線：夫妻　綠虛線：手足　弧線：其他<br>${g.length>1?'手足由左到右為大到小。'+(unsure?'（有人缺生日或排行，目前順序僅供參考）':'')+'<br>':''}點方塊可切換人物。</div>`;
 }
 function sibsOf(p){
   const g=[p];
@@ -447,7 +452,7 @@ function ageOf(v){
 function infoCard(n,rels,saved){
   const i=profile(n),auto=signs(i?.fields?.['出生年月日']);
   const val=f=>i?.fields?.[f]||auto[f],sx=[val('生肖'),val('星座')].filter(Boolean).join('／');
-  const facts=[['出生年月日',rocText(val('出生年月日'))],['生肖／星座',sx],['出生地',val('出生地')],['手足（由長到幼）',sibsOf(n).length>1?sibsOf(n).map(x=>x===n?x+'（本人）':x+'（'+sibLabel(n,x)+'）').join('、'):''],...fieldNames().filter(f=>!['出生年月日','生肖','星座','出生地'].includes(f)).map(f=>[f,val(f)])].filter(x=>x[1]).map(([f,v])=>`<div><dt>${esc(f)}</dt><dd>${esc(v)}</dd></div>`).join('');
+  const facts=[['出生年月日',rocText(val('出生年月日'))],['生肖／星座',sx],['出生地',val('出生地')],...fieldNames().filter(f=>!['出生年月日','生肖','星座','出生地','排行'].includes(f)).map(f=>[f,val(f)])].filter(x=>x[1]).map(([f,v])=>`<div><dt>${esc(f)}</dt><dd>${esc(v)}</dd></div>`).join('');
   return `<section class="who"><header class="whohead"><span class="face" style="background:${col(n)}">${esc([...n].slice(-2).join(''))}</span><div><strong>${esc(n)}</strong>${i?.text?`<p class="pre">${esc(i.text)}</p>`:''}</div>${ageOf(i?.fields?.['出生年月日'])?`<span class="age"><b>${ageOf(i.fields['出生年月日'])}</b> 歲</span>`:''}</header>
   ${facts?`<dl>${facts}</dl>`:'<p><small>尚未建立人物資料。</small></p>'}${rels}
   <button id="pedit">${saved?'編輯資料':'＋建立人物資料'}</button></section>`;
@@ -549,7 +554,7 @@ function fam(){
     ${editBio===kin?'':`<details class="box" id="quick" data-who="${esc(kin)}" ${openQuick?'open':''}><summary>＋ 新增關係</summary>${addBox(opts)}</details>`}
     ${kidBox()}
     ${hintBox()}
-    <div class="tree">${tree(kin)}</div><small>藍：親子　紅：夫妻　綠虛線：手足　弧線：其他。點方塊切換人物。</small>`;
+    <div class="tree">${tree(kin)}</div>${treeNote(kin)}`;
   }
   if(!d.open)d.showModal();
 }
