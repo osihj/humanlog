@@ -335,31 +335,46 @@ const count=n=>events.filter(e=>list(e.people).includes(n)).length;
 function groupBar(){
   const g=groups().find(r=>r.id===grp);
   const sel=names().includes(who);
-  return `<div class="bar tb"><button id="all" class="${!who&&!grp?'on':''}">全角色</button><button id="pick" class="${sel?'on':''}">${sel?esc(who):'找人物'} ▾</button><span class="gw${g?' on':''}"><select id="gsel" aria-label="找群組"><option value="">找群組</option>${groups().map(r=>`<option value="${r.id}" ${r.id===grp?'selected':''}>${esc(r.text)}（${r.members.length}）</option>`).join('')}</select></span><button id="addp">＋人物</button><button id="gnew">＋族群</button>${g?'<button id="gedit">編輯族群</button><button id="chain" class="main">＋分配職稱</button>':''}</div>`;
+  return `<div class="bar tb"><button id="all" class="${!who&&!grp?'on':''}">全角色</button><button id="pick" class="${sel?'on':''}">${sel?esc(who):'找人物'} ▾</button><span class="gw${g?' on':''}"><select id="gsel" aria-label="找群組"><option value="">找群組</option>${groups().map(r=>`<option value="${r.id}" ${r.id===grp?'selected':''}>${esc(r.text)}（${r.members.length}）</option>`).join('')}</select></span><button id="addp">＋人物</button><button id="gnew">＋族群</button>${g?'<button id="gedit">編輯族群</button><button id="chain" class="main">族群稱謂分配</button>':''}</div>`;
 }
 function chainPane(){
-  const g=groups().find(r=>r.id===grp),m=g.members;
-  return `<div class="row"><h2 style="margin:0;flex:1">${esc(g.text)}：分配職稱</h2><button id="close">關閉</button></div>
-  <label>帶領的人（一位）<select id="cboss"><option value="">請選擇</option>${m.map(n=>`<option ${n===who?'selected':''}>${esc(n)}</option>`).join('')}</select></label>
-  <div class="row"><label>他的職稱<input id="ctop" value="輔導"></label><label>成員的職稱<input id="clow" value="組員"></label></div>
-  <label>成員（可多選）</label><div class="row"><input id="gfilter" placeholder="搜尋人物" aria-label="搜尋人物"><button id="gall">全選</button><button id="gnone">全不選</button></div>
-  <div class="row" style="max-height:35vh;overflow:auto">${m.map(n=>`<label class="chip" data-row="${esc(n)}"><input type="checkbox" data-sub="${esc(n)}"> ${esc(n)}</label>`).join('')}</div>
-  <p><button class="main" id="csave">一次加入</button></p><p id="ferr" role="status"></p>`;
+  const g=groups().find(r=>r.id===grp),m=g.members,titles=g.titles||{},by={};
+  m.forEach(n=>{if(titles[n])(by[titles[n]]=by[titles[n]]||[]).push(n)});
+  const chips=(attr,row)=>m.map(n=>`<label class="chip"${row?` data-row="${esc(n)}"`:''}><input type="checkbox" ${attr}="${esc(n)}"> ${esc(n)}${row&&titles[n]?` <small>${esc(titles[n])}</small>`:''}</label>`).join('');
+  const list=Object.entries(by).map(([k,v])=>`<div class="row"><b>${esc(k)}</b>${v.map(n=>`<button data-untitle="${esc(n)}" aria-label="清除${esc(n)}的稱謂">${esc(n)} ✕</button>`).join('')}</div>`).join('');
+  return `<div class="row"><h2 style="margin:0;flex:1">族群稱謂分配</h2><button id="close">關閉</button></div><p><small>${esc(g.text)}</small></p>${list}
+  <label>稱謂（可自己輸入）<input id="ctop" list="ctitles" placeholder="如：輔導、團長、副團長、組員"></label>
+  <datalist id="ctitles">${[...new Set([...Object.keys(by),'輔導','組長','副組長','組員'])].map(x=>`<option value="${esc(x)}">`).join('')}</datalist>
+  <label>套用給（可多選）</label><div class="row"><input id="gfilter" placeholder="搜尋人物" aria-label="搜尋人物"><button id="gall">全選</button><button id="gnone">全不選</button></div>
+  <div class="row" style="max-height:30vh;overflow:auto">${chips('data-pick',true)}</div>
+  <details><summary>他們帶領誰（選填，勾選後畫出箭頭）</summary><div class="row" style="max-height:25vh;overflow:auto">${chips('data-sub')}</div></details>
+  <p><button class="main" id="csave">套用稱謂</button></p><p id="ferr" role="status"></p>`;
 }
+const checked=a=>[...document.querySelectorAll(`[${a}]:checked`)].map(i=>i.getAttribute(a));
 async function chainSave(t){
-  const boss=$('#cboss').value,top=$('#ctop').value.replace(/[→、]/g,'').trim(),low=$('#clow').value.replace(/[→、]/g,'').trim(),subs=[...document.querySelectorAll('[data-sub]:checked')].map(i=>i.dataset.sub).filter(n=>n!==boss);
-  if(!boss)return ferr('請選擇帶領的人。');
-  if(!subs.length)return ferr('請至少勾選一位成員。');
-  if(!top||!low)return ferr('請填寫兩個職稱。');
-  const rel=top+'→'+low,isChain=r=>!!chain(r.rel),skip=[];
+  const g=groups().find(r=>r.id===grp),top=$('#ctop').value.replace(/[→、]/g,'').trim(),picks=checked('data-pick'),subs=checked('data-sub');
+  if(!top)return ferr('請輸入稱謂。');
+  if(!picks.length)return ferr('請至少勾選一位。');
+  const titles={...g.titles};picks.forEach(n=>titles[n]=top);
   t.disabled=true;
-  for(const n of subs){
-    if(family.some(r=>isChain(r)&&r.a===n&&r.b===boss)){skip.push(n);continue}
-    const old=family.find(r=>isChain(r)&&r.a===boss&&r.b===n);
-    if(!await save('family',{id:old?.id||uid(),a:boss,b:n,rel,dir:'one'})){t.disabled=false;return ferr('儲存中斷，請再按一次。')}
+  const fail=()=>{t.disabled=false;ferr('儲存中斷，請再按一次。')};
+  if(!await save('family',{...g,titles}))return fail();
+  const skip=new Set();
+  for(const a of picks)for(const b of subs){
+    if(a===b)continue;
+    if(family.some(r=>chain(r.rel)&&r.a===b&&r.b===a)){skip.add(a+'→'+b);continue}
+    const old=family.find(r=>chain(r.rel)&&r.a===a&&r.b===b);
+    if(!await save('family',{id:old?.id||uid(),a,b,rel:top+'→'+(titles[b]||'組員'),dir:'one'}))return fail();
   }
-  pane='';who='';$('#fam').close();render();
-  say(`已把 ${subs.length-skip.length} 位設為${boss}的${low}。${skip.length?'方向相反而略過：'+skip.join('、'):''}`);
+  who='';fam();render();
+  ferr(`已把 ${picks.length} 位設為「${top}」。${skip.size?'方向相反而略過：'+[...skip].join('、'):''}`);
+}
+async function untitle(n,t){
+  const g=groups().find(r=>r.id===grp),titles={...g.titles};delete titles[n];
+  t.disabled=true;
+  for(const r of family.filter(r=>r.b&&chain(r.rel)&&(r.a===n||r.b===n)&&g.members.includes(r.a)&&g.members.includes(r.b)))await remove('family',r.id);
+  if(!await save('family',{...g,titles}))return ferr('儲存失敗。');
+  fam();render();
 }
 function pickPane(){
   const g=groups().find(r=>r.id===grp),all=names().filter(n=>!g||g.members.includes(n)).sort((a,b)=>count(b)-count(a));
@@ -440,6 +455,9 @@ function graph(){
   const legend=`<div class="legend">${[['#a86f12','家人'],['#2f8a5b','友好／戀情'],['#c0453a','對立'],['#7e57a8','上對下'],['#6f7d89','其他']].map(([c,l])=>`<span><i style="background:${c}"></i>${l}</span>`).join('')}<span>→ 單方</span><span>↔ 雙方</span></div>`;
   const role={};
   family.forEach(r=>{const c=r.b&&chain(r.rel);if(c&&ns.includes(r.a)&&ns.includes(r.b)){role[r.a]=c[0];role[r.b]=role[r.b]||c[1]}});
+  const own={};
+  groups().filter(g=>!grp||g.id===grp).forEach(g=>g.members.forEach(n=>{const x=g.titles?.[n];if(x&&ns.includes(n))(own[n]=own[n]||new Set()).add(x)}));
+  Object.keys(own).forEach(n=>role[n]=[...own[n]].join('／'));
   const shown=t=>t.split('、').filter(x=>!chain(x)).join('、');
   const near=n=>edges.flatMap(e=>e.a===n?[e.b]:e.b===n?[e.a]:[]);
   let ring;
@@ -740,6 +758,7 @@ async function famClick(t){
   if(d.ignore!==undefined){if(!await save('family',{id:uid(),a:'',b:'',rel:'忽略',text:tips[d.ignore].key}))return ferr('儲存失敗。');return fam()}
   if(t.id==='bai')return bulkParse(t);
   if(t.id==='csave')return chainSave(t);
+  if(t.dataset.untitle!==undefined)return untitle(t.dataset.untitle,t);
   if(t.id==='bsave')return bulkSave(t);
   if(t.id==='gall'||t.id==='gnone'){document.querySelectorAll('[data-row]').forEach(r=>{if(r.style.display!=='none')r.querySelector('input').checked=t.id==='gall'});return}
   if(t.id==='gsave'){
@@ -804,7 +823,7 @@ async function rename(t){
     if(!await save('family',{...bios[0],a:n,text,fields:Object.assign({},...bios.map(r=>r.fields))})){t.disabled=false;return ferr('儲存中斷，請再按一次。')}
     for(const r of bios.slice(1))await remove('family',r.id);
   }
-  for(const g of groups())if(g.members.includes(old)&&!await save('family',{...g,members:[...new Set(g.members.map(sw))]})){t.disabled=false;return ferr('儲存中斷，請再按一次。')}
+  for(const g of groups())if(g.members.includes(old)&&!await save('family',{...g,members:[...new Set(g.members.map(sw))],titles:Object.fromEntries(Object.entries(g.titles||{}).map(([k,v])=>[sw(k),v]))})){t.disabled=false;return ferr('儲存中斷，請再按一次。')}
   who=kin=n;editBio='';render();fam();ferr('名字已改好。');
 }
 
