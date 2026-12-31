@@ -261,6 +261,42 @@ main.wide{max-width:1480px}
 .gw select{appearance:none;-webkit-appearance:none;width:auto;max-width:15em;padding-right:36px;cursor:pointer}
 .gw::after{content:"▾";position:absolute;right:16px;top:50%;transform:translateY(-50%);pointer-events:none;color:#1f7a5c}
 .gw.on::after{color:#fff}
+/* 可調寬度、資料卡、工具列與圖同寬 */
+.split{grid-template-columns:var(--sw,460px) 10px minmax(0,1fr);gap:8px}
+#split{position:sticky;top:8px;height:calc(100vh - 16px);cursor:col-resize;touch-action:none;display:grid;place-items:center}
+#split::before{content:"";width:5px;height:64px;border-radius:9px;background:#b7cfc0}
+#split:hover::before,#split:focus-visible::before{background:var(--green)}
+.stage>*{max-width:900px;margin-left:auto;margin-right:auto}
+#gsvg{display:block;width:100%;max-width:900px!important}
+.tb{gap:6px;padding:10px}
+.tb button,.tb select{height:36px;padding:3px 13px}
+.gw select{padding-right:30px}
+.badges{display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.lv{display:inline-block;border:1px solid var(--green);background:#fff;border-radius:99px;padding:1px 10px;font-size:.78rem;font-weight:700;color:#1f7a5c;box-shadow:0 2px 0 #1f7a5c33;white-space:nowrap}
+.who dl{grid-template-columns:minmax(max-content,1.3fr) repeat(2,minmax(0,1fr))}
+.who dl>div:first-child dd{white-space:nowrap}
+.ptree{cursor:grab;max-height:none;min-height:220px;resize:vertical;height:auto;touch-action:pan-x pan-y}
+.ptree.drag{cursor:grabbing;user-select:none}
+.rest{position:sticky;left:0;padding:10px;border-top:1px dashed #b7cfc0}
+.rest h4{margin:6px 0;color:#7e57a8}
+.rest div{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:6px}
+.rest button{padding:6px 4px;border-radius:12px;background:#fff;border-width:2px}
+@media(max-width:900px){.split{grid-template-columns:minmax(0,1fr)}#split{display:none}}
+/* 直式組織圖：成員排成一欄，可收合 */
+.oc{position:sticky;left:0;padding:10px;display:flex;flex-direction:column;align-items:center}
+.oc h4{margin:0 0 6px;color:var(--dim);font-size:.8rem}
+.oc-top{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.oc button{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid #cfded5;border-radius:12px;padding:5px 12px 5px 6px;box-shadow:0 2px 6px #1f3a2b14;color:var(--ink);text-align:left}
+.oc button[aria-current]{border:2px solid var(--sun);background:#fff8dc}
+.oc button i{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;color:#fff;font-style:normal;font-size:.72rem}
+.oc button small{display:block;color:#7e57a8}
+.oc-cols{display:flex;flex-wrap:wrap;justify-content:center;gap:0 24px;width:100%}
+.oc details{min-width:170px}
+.oc summary{cursor:pointer;width:max-content;margin:8px 0 0 4px;border:1px solid var(--green);border-radius:99px;background:#fff;padding:1px 12px;font-size:.8rem;font-weight:700;color:#1f7a5c}
+.oc ul{list-style:none;margin:0 0 0 18px;padding:0}
+.oc li{position:relative;padding:6px 0 0 18px}
+.oc li::before{content:"";position:absolute;left:0;top:0;width:18px;height:26px;border-left:2px solid #b9a6cf;border-bottom:2px solid #b9a6cf;border-bottom-left-radius:8px}
+.oc li:not(:last-child)::after{content:"";position:absolute;left:0;top:0;bottom:0;border-left:2px solid #b9a6cf}
 </style>
 </head>
 <body>
@@ -526,7 +562,21 @@ function cmpAge(a,b){
 function treeNote(p){
   const g=sibsOf(p),unsure=g.some((a,i)=>g.slice(i+1).some(b=>!cmpAge(a,b)));
   const key=(style,l)=>`<span><i style="${style}"></i>${l}</span>`;
-  return `<div class="keys">${key('border-color:var(--indigo)','親子')}${key('border-color:var(--seal);border-top-width:5px','夫妻')}${key('border-color:var(--jade);border-top-style:dashed','手足')}<span>下方折線：其他關係</span><span>箭頭指向對象</span>${g.length>1?`<span>手足左大右小${unsure?'（缺生日或排行，順序僅供參考）':''}</span>`:''}<span>點方塊切換人物</span></div>`;
+  return `<div class="keys">${key('border-color:var(--indigo)','親子')}${key('border-color:var(--seal);border-top-width:5px','夫妻')}${key('border-color:var(--jade);border-top-style:dashed','手足')}<span>家人以外的關係分組列在圖下方</span><span>箭頭指向對象</span>${g.length>1?`<span>手足左大右小${unsure?'（缺生日或排行，順序僅供參考）':''}</span>`:''}<span>點方塊切換人物</span></div>`;
+}
+// 族群組織圖：帶領的人並排在上，其他人依稱謂排成一欄
+function orgChart(p){
+  const shown=new Set();
+  const html=groups().filter(g=>(!grp||g.id===grp)&&g.members.includes(p)).map(g=>{
+    const inside=family.filter(r=>r.b&&chain(r.rel)&&g.members.includes(r.a)&&g.members.includes(r.b)),titles=g.titles||{};
+    if(!inside.length&&!Object.keys(titles).length)return '';
+    const bosses=[...new Set(inside.map(r=>r.a))];
+    const title=n=>titles[n]||(bosses.includes(n)?chain(inside.find(r=>r.a===n).rel)[0]:inside.some(r=>r.b===n)?chain(inside.find(r=>r.b===n).rel)[1]:'未分配');
+    const node=n=>{shown.add(n);return `<button data-who="${esc(n)}"${n===p?' aria-current="true"':''}><i style="background:${col(n)}">${esc([...n].slice(-2).join(''))}</i><span>${esc(n)}<small>${esc(title(n))}</small></span></button>`};
+    const by={};g.members.filter(n=>!bosses.includes(n)).forEach(n=>(by[title(n)]=by[title(n)]||[]).push(n));
+    return `<div class="oc"><h4>${esc(g.text)}</h4><div class="oc-top">${bosses.map(node).join('')}</div><div class="oc-cols">${Object.entries(by).map(([k,v])=>`<details open><summary>${esc(k)} ${v.length} 人</summary><ul>${v.map(n=>`<li>${node(n)}</li>`).join('')}</ul></details>`).join('')}</div></div>`;
+  }).join('');
+  return {html,shown};
 }
 function sibsOf(p){
   const g=[p];
@@ -557,8 +607,8 @@ function ageOf(v){
 function infoCard(n,rels,saved){
   const i=profile(n),auto=signs(i?.fields?.['出生年月日']);
   const val=f=>i?.fields?.[f]||auto[f],sx=[val('生肖'),val('星座')].filter(Boolean).join('／');
-  const facts=[['出生年月日',rocText(val('出生年月日'))],['生肖／星座',sx],['出生地',val('出生地')],...fieldNames().filter(f=>!['出生年月日','生肖','星座','出生地','排行'].includes(f)).map(f=>[f,val(f)])].filter(x=>x[1]).map(([f,v])=>`<div><dt>${esc(f)}</dt><dd>${esc(v)}</dd></div>`).join('');
-  return `<section class="who"><header class="whohead"><span class="face" style="background:${col(n)}">${esc([...n].slice(-2).join(''))}</span><div><strong>${esc(n)}</strong>${i?.text?`<p class="pre">${esc(i.text)}</p>`:''}</div>${ageOf(i?.fields?.['出生年月日'])?`<span class="age"><b>${ageOf(i.fields['出生年月日'])}</b> 歲</span>`:''}</header>
+  const facts=[['出生年月日',rocText(val('出生年月日'))],['生肖／星座',sx],['出生地',val('出生地')],...fieldNames().filter(f=>!['出生年月日','生肖','星座','出生地','排行','性別'].includes(f)).map(f=>[f,val(f)])].filter(x=>x[1]).map(([f,v])=>`<div><dt>${esc(f)}</dt><dd>${esc(v)}</dd></div>`).join('');
+  return `<section class="who"><header class="whohead"><span class="face" style="background:${col(n)}">${esc([...n].slice(-2).join(''))}</span><div><strong>${esc(n)}</strong>${i?.text?`<p class="pre">${esc(i.text)}</p>`:''}</div><span class="badges">${ageOf(i?.fields?.['出生年月日'])?`<span class="age"><b>${ageOf(i.fields['出生年月日'])}</b> 歲</span>`:''}${val('性別')?`<span class="lv">${val('性別')==='女'?'♀':'♂'} ${esc(val('性別'))}</span>`:''}</span></header>
   ${facts?`<dl>${facts}</dl>`:'<p><small>尚未建立人物資料。</small></p>'}${rels}
   <button id="pedit">${saved?'編輯資料':'＋建立人物資料'}</button></section>`;
 }
@@ -580,7 +630,11 @@ function tree(p){
   sorted().forEach(e=>list(e.links).forEach(l=>{const o=l.a===p?l.b:l.b===p?l.a:'';if(o&&o!==p&&l.type)latest[o]=l}));
   Object.entries(latest).forEach(([o,l])=>{const t=l.type;to[o]=new Set(arrowTo(t,l.a,l.b,l.dir));if(!(SPOUSE.test(t)&&links.some(r=>r.rel==='配偶'&&[r.a,r.b].includes(p)&&[r.a,r.b].includes(o))))add(o,t)});
   Object.keys(extra).forEach(o=>{const f=fixedTo(p,o);if(f)to[o]=new Set(f)});
-  Object.keys(extra).forEach(o=>{if(!(o in gen)){gen[o]=0;todo.push(o)}});
+  const rest={};
+  Object.keys(extra).forEach(o=>{if(!(o in gen)){const k=extra[o].join('、');(rest[k]=rest[k]||[]).push(o);delete extra[o];delete to[o]}});
+  const org=orgChart(p),plain=o=>family.some(r=>r.b&&!chain(r.rel)&&((r.a===p&&r.b===o)||(r.a===o&&r.b===p)));
+  Object.keys(rest).forEach(k=>{rest[k]=rest[k].filter(o=>!org.shown.has(o)||plain(o));if(!rest[k].length)delete rest[k]});
+  const others=Object.entries(rest).map(([k,v])=>`<h4>${esc(k)}（${v.length}）</h4><div>${v.map(n=>`<button data-who="${esc(n)}" style="border-color:${col(n)}">${esc(n)}</button>`).join('')}</div>`).join('');
   const P={},levels=[...new Set(Object.values(gen))].sort((a,b)=>a-b);
   const rows=levels.map(g=>todo.filter(n=>gen[n]===g)),W=Math.max(3,...rows.map(r=>r.length))*120;
   rows.forEach((row,i)=>{
@@ -620,7 +674,7 @@ function tree(p){
     if(r.rel==='親子')return `<path d="M${A.x} ${A.y+28}V${B.y-55}H${B.x}V${B.y-28}" fill="none" stroke="var(--indigo)" stroke-width="2"/>`;
     if(r.rel==='配偶')return `<path d="M${A.x} ${A.y}L${B.x} ${B.y}" stroke="var(--seal)" stroke-width="5"/>`;
     return `<path d="M${A.x} ${A.y-28}V${A.y-39}H${B.x}V${B.y-28}" fill="none" stroke="var(--jade)" stroke-width="2" stroke-dasharray="5 4"/>`}).join('');
-  return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="width:${W}px;height:${H}px;display:block;margin:auto;max-width:none">${lines}${arcs}${Object.keys(P).map(box).join('')}${tips}</svg>`;
+  return `${org.html}<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="width:${W}px;height:${H}px;display:${org.html&&Object.keys(P).length===1?'none':'block'};margin:auto;max-width:none">${lines}${arcs}${Object.keys(P).map(box).join('')}${tips}</svg>${others?`<div class="rest">${others}</div>`:''}`;
 }
 
 let tips=[];
@@ -885,7 +939,7 @@ function render(){
   else if(tab==='map')h=mapView();
   else{
     const sel=names().includes(who);if(!sel)big=false;
-    h=`<div class="split"><aside id="side" data-p="${esc(who)}">${sidePanel()}</aside><div class="stage">${groupBar()}${big?treeBox():graph()}</div></div>`;
+    h=`<div class="split"><aside id="side" data-p="${esc(who)}">${sidePanel()}</aside><div id="split" role="separator" aria-orientation="vertical" aria-label="調整左欄寬度（左右方向鍵）" tabindex="0"></div><div class="stage">${groupBar()}${big?treeBox():graph()}</div></div>`;
   }
   const old=$('#side'),top=old?.dataset.p===who?old.scrollTop:0,note=old?.dataset.p===who?$('#side #ferr')?.textContent:'',focus=old?.contains(document.activeElement)?document.activeElement.id:'';
   $('main').classList.toggle('wide',!draft&&['graph','map','time'].includes(tab));
@@ -985,6 +1039,26 @@ document.addEventListener('keydown',e=>{
   const c=e.target.closest('g[data-county]');if(c&&e.key==='Enter'){county=c.dataset.county;return render()}
   const g=e.target.closest('g[data-who],g[data-kin]');if(g&&e.key==='Enter'){openFam(g.dataset.who||g.dataset.kin)}
 });
+const setSide=w=>{w=Math.round(Math.max(340,Math.min(760,w,innerWidth-480)));document.documentElement.style.setProperty('--sw',w+'px');try{localStorage.setItem('sideW',w)}catch{}fitTree()};
+try{const w=+localStorage.getItem('sideW');if(w)document.documentElement.style.setProperty('--sw',w+'px')}catch{}
+let pan=null,panned=false;
+document.addEventListener('pointerdown',e=>{
+  panned=false;
+  if(e.button)return;
+  if(e.target.id==='split'){pan={split:true};e.preventDefault();return}
+  const box=e.target.closest('.ptree');
+  if(box&&e.pointerType==='mouse')pan={box,x:e.clientX,y:e.clientY,l:box.scrollLeft,t:box.scrollTop};
+});
+document.addEventListener('pointermove',e=>{
+  if(!pan)return;
+  if(pan.split)return setSide(e.clientX-$('#side').getBoundingClientRect().left);
+  const dx=e.clientX-pan.x,dy=e.clientY-pan.y;
+  if(Math.abs(dx)+Math.abs(dy)>5){panned=true;pan.box.classList.add('drag')}
+  if(panned){pan.box.scrollLeft=pan.l-dx;pan.box.scrollTop=pan.t-dy}
+});
+['pointerup','pointercancel'].forEach(n=>document.addEventListener(n,()=>{pan?.box?.classList.remove('drag');pan=null}));
+document.addEventListener('keydown',e=>{if(e.target.id==='split'&&/^Arrow(Left|Right)$/.test(e.key)){e.preventDefault();setSide($('#side').offsetWidth+(e.key==='ArrowLeft'?-30:30))}});
+document.addEventListener('click',e=>{if(panned){panned=false;e.stopImmediatePropagation();e.preventDefault()}},true);
 document.addEventListener('click',async e=>{
   if(e.target.id==='gsvg'&&who){who='';editBio='';return render()}
   const t=e.target.closest('button,g[data-who],g[data-kin],g[data-county]');if(!t)return;const d=t.dataset;say('');
