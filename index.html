@@ -439,10 +439,12 @@ svg.gl{display:inline-block;width:40px;height:12px;margin:0 6px 0 0;vertical-ali
 /* 儲存按鈕：紅色 */
 #psave,#csave,#gsave,#esave,#bsave,#ok,#keep,[data-rsave]{background:#d94a3d;border-color:#d94a3d;color:#fff}
 /* 人物資料卡 */
-.who .whohead #pedit{margin:6px 0 0;min-height:30px;padding:2px 14px;font-size:.8rem;border:1px solid var(--green);border-radius:99px;background:#fff;color:var(--indigo)}
-.who .info{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;width:100%;margin:0;padding:0;background:var(--line);border:1px solid var(--line);border-radius:14px;overflow:hidden}
-.who .info>div{background:#fff;border:0;padding:10px 14px}
-.who .info>div.wide,.who .info>div:last-child:nth-child(odd){grid-column:1/-1}
+#side .who .whohead #pedit,.who .whohead #pedit{width:32px;height:32px;min-height:0;margin:0 0 0 10px;padding:0;vertical-align:middle;font-size:1rem;line-height:1;border:1px solid var(--green);border-radius:50%;background:#fff;color:var(--indigo)}
+.who .info{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:1px;width:100%;margin:0;padding:0;background:var(--line);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.who .info>div{grid-column:span 3;background:#fff;border:0;padding:10px 12px}
+.who .info>div.b2{grid-column:span 1}
+.who .info>div.b3{grid-column:span 2}
+.who .info>div.wide{grid-column:1/-1}
 .who .info dt{font-size:.75rem;color:var(--dim)}
 .who .info dd{margin:2px 0 0;font-size:1rem;font-weight:700;white-space:normal;overflow-wrap:anywhere}
 .who .info dd.none{font-weight:400;color:var(--dim)}
@@ -966,7 +968,7 @@ function fitTree(){
 }
 
 const FAM=['親子','配偶','手足'],BASE=['出生年月日','生肖','星座','出生地','性別','排行','現居地','職業','學歷','宗教','歿年'];
-const fieldNames=()=>[...new Set([...BASE,...family.filter(r=>r.rel==='欄位').map(r=>r.text)])].filter(f=>f!=='暱稱'&&f!=='活動地點'&&f!=='族群背景'&&f!=='歿年').concat('族群背景','歿年');
+const fieldNames=()=>[...new Set([...BASE,...family.filter(r=>r.rel==='欄位').map(r=>r.text)])].filter(f=>f!=='暱稱'&&f!=='活動地點'&&!['族群背景','父系族群','母系族群','歿年'].includes(f)).concat('父系族群','母系族群','歿年');
 // 長幼：兩人都有「排行」就比排行，否則比生日；負數代表 a 較年長
 function sibRank(v){
   const t=String(v||''),i='長次三四五六七八'.indexOf(t[0]);
@@ -1047,20 +1049,26 @@ function infoCard(n,rels,saved){
   const i=profile(n),auto=signs(i?.fields?.['出生年月日']),est=i?.fields?.['生日推估'];
   if(est)delete auto.星座;
   const val=f=>i?.fields?.[f]||auto[f],sex=val('性別'),age=!i?.fields?.['歿年']&&ageOf(i?.fields?.['出生年月日']),sx=[val('生肖'),val('星座')].filter(Boolean).join('／');
-  const dl=[['出生年月日',rocText(val('出生年月日'))+(est?'（推估）':'')],['生肖',val('生肖')],['星座',val('星座')]].map(([f,v])=>`<div><dt>${f}</dt><dd>${esc(v||'—')}</dd></div>`).join('');
-  // 排行固定排第一，沒填顯示「未填」；長內容獨占一列
-  const cell=(f,v)=>`<div class="${String(v||'').length>10?'wide':''}"><dt>${esc(label(f))}</dt><dd class="${v?'':'none'}">${esc(v||'未填')}</dd></div>`;
-  const info=`<dl class="info">${cell('排行',val('排行'))}${fieldNames().filter(f=>!['出生年月日','生肖','星座','性別','排行'].includes(f)&&val(f)).map(f=>cell(f,val(f))).join('')}</dl>`+(i?.text?`<p class="pre note">${esc(i.text)}</p>`:'');
+  // 第一行是生日、生肖、星座；其下兩欄，順序固定
+  const cell=(f,v,c='')=>`<div class="${c}"><dt>${esc(label(f))}</dt><dd class="${v?'':'none'}">${esc(v||'未填')}</dd></div>`;
+  const born=cell('出生年月日',val('出生年月日')&&rocText(val('出生年月日'))+(est?'（推估）':''),'b1')+cell('生肖',val('生肖'),'b2')+cell('星座',val('星座'),'b3');
+  const ORDER=['排行','出生地','職業','現居地','學歷','宗教','父系族群','母系族群'];
+  const rest=[...ORDER,...fieldNames().filter(f=>!ORDER.includes(f)&&!['出生年月日','生肖','星座','性別'].includes(f))];
+  // 還沒分父母系的舊紀錄照常顯示
+  if(!val('父系族群')&&!val('母系族群'))rest.splice(rest.indexOf('父系族群'),0,'族群背景');
+  const shown=rest.filter(f=>f==='排行'||val(f));
+  const info=`<dl class="info">${born}${shown.map((f,k)=>cell(f,val(f),String(val(f)||'').length>10||(k===shown.length-1&&k%2===0)?'wide':'')).join('')}</dl>`+(i?.text?`<p class="pre note">${esc(i.text)}</p>`:'');
   const items=relItems(n),rows=items.map(({o,t,to})=>{const c=relColor(t),ar=to.length>1?'↔':to[0]===o?'→':to[0]===n?'←':'－';return `<button class="ritem" data-who="${esc(o)}"><i style="background:${c}"></i><b>${esc(t)}</b><small>${ar} ${esc(o)}</small><span>${CATS[c]||'其他'}</span></button>`}).join('');
   const tabs=[['個人資料',info],['關係',rows]];
-  return `<section class="who"><div class="whohead"><div><strong>${esc(n)}</strong>${i?.fields?.['暱稱']?`<span class="nick">${esc(i.fields['暱稱'])}</span>`:''}<br><button id="pedit">${saved?'✎ 編輯資料':'＋ 建立人物資料'}</button></div><span class="badges">${age?`<span class="age"><b>${age}</b> 歲</span>`:''}${sex?`<span class="lv">${sex==='女'?'♀':'♂'} ${esc(sex)}</span>`:''}</span></div>
-  <dl>${dl}</dl><div class="pcb"><div class="ctabs" role="tablist">${tabs.map(([k])=>`<button role="tab" data-ctab="${k}" aria-selected="${k===cardTab}">${k}${k==='關係'?`（${items.length}）`:''}</button>`).join('')}</div>
+  return `<section class="who"><div class="whohead"><div><strong>${esc(n)}</strong>${i?.fields?.['暱稱']?`<span class="nick">${esc(i.fields['暱稱'])}</span>`:''}<button id="pedit" title="${saved?'編輯資料':'建立人物資料'}" aria-label="${saved?'編輯資料':'建立人物資料'}">✎</button></div><span class="badges">${age?`<span class="age"><b>${age}</b> 歲</span>`:''}${sex?`<span class="lv">${sex==='女'?'♀':'♂'} ${esc(sex)}</span>`:''}</span></div>
+  <div class="pcb"><div class="ctabs" role="tablist">${tabs.map(([k])=>`<button role="tab" data-ctab="${k}" aria-selected="${k===cardTab}">${k}${k==='關係'?`（${items.length}）`:''}</button>`).join('')}</div>
   ${tabs.map(([k,h])=>`<div class="cpane" data-pane="${k}" ${k===cardTab?'':'hidden'}>${h||'<small>尚無紀錄</small>'}</div>`).join('')}${rels}</div></section>`;
 }
 const profile=n=>family.find(r=>r.rel==='簡介'&&r.a===n);
 async function saveProfile(){
   const fields={...profile(kin)?.fields};
   document.querySelectorAll('[data-f]').forEach(i=>fields[i.dataset.f]=i.value.trim());
+  if(fields['父系族群']||fields['母系族群'])delete fields['族群背景'];
   if(fields['出生年月日']!==(profile(kin)?.fields?.['出生年月日']||''))delete fields['生日推估'];
   return save('family',{id:profile(kin)?.id||uid(),a:kin,b:'',rel:'簡介',text:$('#pnote')?.value??profile(kin)?.text??'',fields});
 }
@@ -1325,7 +1333,8 @@ async function edgeSave(t){
 document.addEventListener('click',e=>{const hit=e.target.closest?.('[data-edge]');if(!hit)return;e.stopImmediatePropagation();edge=hit.dataset.edge.split('|');pane='edge';fam()},true);
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.closest?.('g[data-edge]'))e.target.dispatchEvent(new MouseEvent('click',{bubbles:true}))});
 const LISTS={'族群背景':['閩南','客家','外省','阿美族','泰雅族','排灣族','布農族','卑南族','魯凱族','鄒族','賽夏族','雅美族（達悟族）','邵族','噶瑪蘭族','太魯閣族','撒奇萊雅族','賽德克族','拉阿魯哇族','卡那卡那富族','平埔族','新住民','其他'],'學歷':['國小','國中','高中職','專科','大學','碩士','博士'],'宗教':['佛教','道教','民間信仰','一貫道','天主教','基督教','伊斯蘭教','無','其他']};
-const label=f=>f==='族群背景'?'族群血統':f;
+LISTS['父系族群']=LISTS['母系族群']=LISTS['族群背景'];
+const label=f=>f;
 const listPick=(f,v='')=>`<label>${label(f)}<select data-f="${f}">${['',...LISTS[f],...(v&&!LISTS[f].includes(v)?[v]:[])].map(o=>`<option value="${esc(o)}" ${o===v?'selected':''}>${esc(o)||'未填'}</option>`).join('')}</select></label>`;
 const AREAS={'臺北市':'中正區 大同區 中山區 松山區 大安區 萬華區 信義區 士林區 北投區 內湖區 南港區 文山區','新北市':'萬里區 金山區 板橋區 汐止區 深坑區 石碇區 瑞芳區 平溪區 雙溪區 貢寮區 新店區 坪林區 烏來區 永和區 中和區 土城區 三峽區 樹林區 鶯歌區 三重區 新莊區 泰山區 林口區 蘆洲區 五股區 八里區 淡水區 三芝區 石門區','桃園市':'中壢區 平鎮區 龍潭區 楊梅區 新屋區 觀音區 桃園區 龜山區 八德區 大溪區 復興區 大園區 蘆竹區','臺中市':'中區 東區 南區 西區 北區 北屯區 西屯區 南屯區 太平區 大里區 霧峰區 烏日區 豐原區 后里區 石岡區 東勢區 和平區 新社區 潭子區 大雅區 神岡區 大肚區 沙鹿區 龍井區 梧棲區 清水區 大甲區 外埔區 大安區','臺南市':'中西區 東區 南區 北區 安平區 安南區 永康區 歸仁區 新化區 左鎮區 玉井區 楠西區 南化區 仁德區 關廟區 龍崎區 官田區 麻豆區 佳里區 西港區 七股區 將軍區 學甲區 北門區 新營區 後壁區 白河區 東山區 六甲區 下營區 柳營區 鹽水區 善化區 大內區 山上區 新市區 安定區','高雄市':'新興區 前金區 苓雅區 鹽埕區 鼓山區 旗津區 前鎮區 三民區 楠梓區 小港區 左營區 仁武區 大社區 岡山區 路竹區 阿蓮區 田寮區 燕巢區 橋頭區 梓官區 彌陀區 永安區 湖內區 鳳山區 大寮區 林園區 鳥松區 大樹區 旗山區 美濃區 六龜區 內門區 杉林區 甲仙區 桃源區 那瑪夏區 茂林區 茄萣區','基隆市':'仁愛區 信義區 中正區 中山區 安樂區 暖暖區 七堵區','新竹市':'東區 北區 香山區','嘉義市':'東區 西區','新竹縣':'竹北市 湖口鄉 新豐鄉 新埔鎮 關西鎮 芎林鄉 寶山鄉 竹東鎮 五峰鄉 橫山鄉 尖石鄉 北埔鄉 峨眉鄉','苗栗縣':'竹南鎮 頭份市 三灣鄉 南庄鄉 獅潭鄉 後龍鎮 通霄鎮 苑裡鎮 苗栗市 造橋鄉 頭屋鄉 公館鄉 大湖鄉 泰安鄉 銅鑼鄉 三義鄉 西湖鄉 卓蘭鎮','彰化縣':'彰化市 芬園鄉 花壇鄉 秀水鄉 鹿港鎮 福興鄉 線西鄉 和美鎮 伸港鄉 員林市 社頭鄉 永靖鄉 埔心鄉 溪湖鎮 大村鄉 埔鹽鄉 田中鎮 北斗鎮 田尾鄉 埤頭鄉 溪州鄉 竹塘鄉 二林鎮 大城鄉 芳苑鄉 二水鄉','南投縣':'南投市 中寮鄉 草屯鎮 國姓鄉 埔里鎮 仁愛鄉 名間鄉 集集鎮 水里鄉 魚池鄉 信義鄉 竹山鎮 鹿谷鄉','雲林縣':'斗南鎮 大埤鄉 虎尾鎮 土庫鎮 褒忠鄉 東勢鄉 臺西鄉 崙背鄉 麥寮鄉 斗六市 林內鄉 古坑鄉 莿桐鄉 西螺鎮 二崙鄉 北港鎮 水林鄉 口湖鄉 四湖鄉 元長鄉','嘉義縣':'番路鄉 梅山鄉 竹崎鄉 阿里山鄉 中埔鄉 大埔鄉 水上鄉 鹿草鄉 太保市 朴子市 東石鄉 六腳鄉 新港鄉 民雄鄉 大林鎮 溪口鄉 義竹鄉 布袋鎮','屏東縣':'屏東市 三地門鄉 霧臺鄉 瑪家鄉 九如鄉 里港鄉 高樹鄉 鹽埔鄉 長治鄉 麟洛鄉 竹田鄉 內埔鄉 萬丹鄉 潮州鎮 泰武鄉 來義鄉 萬巒鄉 崁頂鄉 新埤鄉 南州鄉 林邊鄉 東港鎮 琉球鄉 佳冬鄉 新園鄉 枋寮鄉 枋山鄉 春日鄉 獅子鄉 車城鄉 牡丹鄉 恆春鎮 滿州鄉','宜蘭縣':'宜蘭市 頭城鎮 礁溪鄉 壯圍鄉 員山鄉 羅東鎮 三星鄉 大同鄉 五結鄉 冬山鄉 蘇澳鎮 南澳鄉','花蓮縣':'花蓮市 新城鄉 秀林鄉 吉安鄉 壽豐鄉 鳳林鎮 光復鄉 豐濱鄉 瑞穗鄉 萬榮鄉 玉里鎮 卓溪鄉 富里鄉','臺東縣':'臺東市 綠島鄉 蘭嶼鄉 延平鄉 卑南鄉 鹿野鄉 關山鎮 海端鄉 池上鄉 東河鄉 成功鎮 長濱鄉 太麻里鄉 金峰鄉 大武鄉 達仁鄉','澎湖縣':'馬公市 西嶼鄉 望安鄉 七美鄉 白沙鄉 湖西鄉','金門縣':'金沙鎮 金湖鎮 金寧鄉 金城鎮 烈嶼鄉 烏坵鄉','連江縣':'南竿鄉 北竿鄉 莒光鄉 東引鄉'};
 const splitArea=v=>{const t=String(v||'').trim().replace(/台/g,'臺'),c=Object.keys(AREAS).find(c=>t.startsWith(c))||'';if(!c){const m=Object.keys(AREAS).filter(k=>AREAS[k].split(' ').includes(t));if(m.length===1)return [m[0],t,'']}
@@ -1380,7 +1389,7 @@ function profilePanel(){
     const saved=!!(info?.text||Object.values(info?.fields||{}).some(Boolean));
     const bio=editBio===kin?`<div class="box"><div class="namerow"><label>姓名<input id="newname" value="${esc(kin)}"></label><button id="prename">改名</button><label>暱稱<input data-f="暱稱" value="${esc(info?.fields?.['暱稱'])}"></label></div>
     <label><input type="checkbox" id="intext" style="width:auto"> 事件內文的舊名字一起換</label>
-    <div class="form">${(one=>`<div class="toprow">${TOP.map(one).join('')}</div>`+fieldNames().filter(f=>!TOP.includes(f)).map(one).join(''))(f=>(f==='出生地'?'<div id="signbox" class="seg" hidden></div>':'')+(f==='出生年月日'?rocInput(info?.fields?.[f]):f==='出生地'?placePick(info?.fields?.['出生地'],info?.fields?.['現居地']):f==='現居地'?'':f==='排行'?rankPick(info?.fields?.[f],info?.fields?.['性別']):f==='性別'?sexPick(info?.fields?.[f]):LISTS[f]?listPick(f,info?.fields?.[f]):`<label>${esc(f)}${f==='性別'?`<select data-f="性別">${['','女','男'].map(o=>`<option value="${o}" ${info?.fields?.['性別']===o?'selected':''}>${o||'未指定'}</option>`).join('')}</select>`:`<input data-f="${esc(f)}" placeholder="${f==='歿年'?'民國年，健在請留空':f==='出生地'?'如：新竹縣':f==='排行'?'1 為老大':''}" type="${f==='出生年月日'?'date':'text'}" value="${esc(info?.fields?.[f]||(f==='星座'&&info?.fields?.['生日推估']?'':signs(info?.fields?.['出生年月日'])[f]))}">`}</label>`))}</div>
+    <div class="form">${(one=>`<div class="toprow">${TOP.map(one).join('')}</div>`+fieldNames().filter(f=>!TOP.includes(f)).map(one).join(''))(f=>(f==='出生地'?'<div id="signbox" class="seg" hidden></div>':'')+(f==='出生年月日'?rocInput(info?.fields?.[f]):f==='出生地'?placePick(info?.fields?.['出生地'],info?.fields?.['現居地']):f==='現居地'?'':f==='排行'?rankPick(info?.fields?.[f],info?.fields?.['性別']):f==='性別'?sexPick(info?.fields?.[f]):LISTS[f]?listPick(f,info?.fields?.[f])+(f==='母系族群'&&info?.fields?.['族群背景']&&!info.fields['父系族群']&&!info.fields['母系族群']?`<small>原族群紀錄：${esc(info.fields['族群背景'])}</small>`:''):`<label>${esc(f)}${f==='性別'?`<select data-f="性別">${['','女','男'].map(o=>`<option value="${o}" ${info?.fields?.['性別']===o?'selected':''}>${o||'未指定'}</option>`).join('')}</select>`:`<input data-f="${esc(f)}" placeholder="${f==='歿年'?'民國年，健在請留空':f==='出生地'?'如：新竹縣':f==='排行'?'1 為老大':''}" type="${f==='出生年月日'?'date':'text'}" value="${esc(info?.fields?.[f]||(f==='星座'&&info?.fields?.['生日推估']?'':signs(info?.fields?.['出生年月日'])[f]))}">`}</label>`))}</div>
     <label>補充（身分、來歷）<textarea id="pnote" rows="3">${esc(info?info.text:'')}</textarea></label>${mine.length?relList(mine):''}<p><button class="main" id="psave">儲存資料</button> <button id="pcancel">取消</button></p></div>`
       :infoCard(kin,'',saved);
     const quick=$('#side #quick'),openQuick=quick?.dataset.who===kin&&quick.open;
