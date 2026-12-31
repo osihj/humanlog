@@ -356,6 +356,18 @@ main.wide{max-width:1900px}
 .gtools{display:flex;justify-content:flex-end;gap:6px;margin-bottom:8px}
 .gtools button{min-width:44px}
 .ptree{max-height:none;min-height:0;resize:none;overflow-x:auto;overflow-y:hidden}
+/* 關係圖畫布：圓點紋理，圖本身透明 */
+.gcanvas{min-height:calc(100vh - 110px);margin-top:12px;padding:12px;border-radius:16px;background-color:color-mix(in srgb,var(--ink) 1%,var(--bg));background-image:radial-gradient(circle,color-mix(in srgb,var(--ink) 9%,transparent) 1.2px,transparent 1.7px);background-size:18px 18px}
+.gcanvas #gsvg{background:none;border:0;border-radius:0;box-shadow:none}
+#gsvg.has-filter [data-c]:not(.match){opacity:.1}
+#gsvg.has-filter g[data-who]:not(.match){opacity:.3}
+#gsvg.has-hover [data-pair],#gsvg.has-hover g[data-who]{opacity:.18}
+#gsvg.has-hover .hot[data-pair],#gsvg.has-hover g.hot[data-who]{opacity:1}
+.focus-ring{transform-box:fill-box;transform-origin:center;animation:pulse 3s ease-in-out infinite}
+@keyframes pulse{50%{transform:scale(1.05);opacity:.85}}
+@media(prefers-reduced-motion:reduce){.focus-ring{animation:none}}
+.gcanvas .legend button{display:inline-flex;align-items:center;min-height:34px;padding:3px 12px;border-radius:999px;background:transparent;border-color:transparent}
+.gcanvas .legend button[aria-pressed=true]{background:var(--soft);border-color:var(--indigo);font-weight:700}
 </style>
 </head>
 <body>
@@ -730,7 +742,7 @@ function graph(){
     if(org)return org;
   }
   let edges=Object.values(rel).filter(e=>e.a!==e.b&&ns.includes(e.a)&&ns.includes(e.b));const P={},focus=ns.includes(who)?who:'';
-  const legend=`<div class="legend">${[['#bd7f1c','家人'],['#27a06a','友好／戀情'],['#d94a3d','對立'],['#8b62bd','上對下'],['#6e828f','其他']].map(([c,l])=>`<span><i style="background:${c}"></i>${l}</span>`).join('')}<span>→ 單方</span><span>↔ 雙方</span></div>`;
+  const legend=`<div class="legend">${[['#bd7f1c','家人'],['#27a06a','友好／戀情'],['#d94a3d','對立'],['#8b62bd','上對下'],['#6e828f','其他']].map(([c,l])=>`<button data-fc="${c}" aria-pressed="${gcat===c}"><i style="background:${c}"></i>${l}</button>`).join('')}<span>→ 單方</span><span>↔ 雙方</span></div>`;
   if(focus){
     const tie=n=>edges.filter(e=>(e.a===focus&&e.b===n)||(e.b===focus&&e.a===n)).map(e=>e.type).join('');
     ns=[focus,...ns.filter(n=>n!==focus&&tie(n)).sort((a,b)=>tie(a).localeCompare(tie(b),'zh-Hant'))];
@@ -761,14 +773,14 @@ function graph(){
     const A=P[e.a],B=P[e.b],L=Math.hypot(B.x-A.x,B.y-A.y)||1,px=-(B.y-A.y)/L,py=(B.x-A.x)/L,m=main(e),its=e.items.length?e.items:[{t:'',to:[]}];
     its.forEach((it,i)=>{
       const off=(i-(its.length-1)/2)*44,C={x:(A.x+B.x)/2+px*off*2,y:(A.y+B.y)/2+py*off*2},c=relColor(it.t),d0=`M${A.x} ${A.y}Q${C.x} ${C.y} ${B.x} ${B.y}`,key=esc(e.a+'|'+e.b);
-      lines+=`<g opacity="${m?1:.15}">${relLine(curve(A,C,B),it.t,c,focus&&m?1.3:1)}</g>${m&&it.t?`<path data-edge="${key}" d="${d0}" fill="none" stroke="transparent" stroke-width="18"/>`:''}`;
+      lines+=`<g data-pair="${key}" data-c="${c}" opacity="${m?1:.15}">${relLine(curve(A,C,B),it.t,c,focus&&m?1.3:1)}</g>${m&&it.t?`<path data-pair="${key}" data-edge="${key}" d="${d0}" fill="none" stroke="transparent" stroke-width="18"/>`:''}`;
       [...new Set(it.to)].forEach(n=>{
         // 沿著曲線往外找離圓心 d 的位置，箭頭才會貼在線上
         const N=P[n],O=n===e.a?B:A,at=k=>({x:(1-k)**2*N.x+2*k*(1-k)*C.x+k*k*O.x,y:(1-k)**2*N.y+2*k*(1-k)*C.y+k*k*O.y});
         const up=(C.y-N.y)/(Math.hypot(C.x-N.x,C.y-N.y)||1)>.75,d=up&&role[n]?64:n===focus?48:45;
         let k=0;while(k<.5&&Math.hypot(at(k).x-N.x,at(k).y-N.y)<d)k+=.005;
         const {x,y}=at(k),q=at(k+.06),l=Math.hypot(q.x-x,q.y-y)||1,ux=(q.x-x)/l,uy=(q.y-y)/l,X=x+ux*13,Y=y+uy*13;
-        arrows+=`<path d="M${x} ${y}Q${x+ux*8-uy} ${y+uy*8+ux} ${X-uy*4.2} ${Y+ux*4.2}L${x+ux*9} ${y+uy*9}L${X+uy*4.2} ${Y-ux*4.2}Q${x+ux*8+uy} ${y+uy*8-ux} ${x} ${y}Z" fill="${c}" opacity="${m?1:.12}"/>`;
+        arrows+=`<path data-pair="${key}" data-c="${c}" d="M${x} ${y}Q${x+ux*8-uy} ${y+uy*8+ux} ${X-uy*4.2} ${Y+ux*4.2}L${x+ux*9} ${y+uy*9}L${X+uy*4.2} ${Y-ux*4.2}Q${x+ux*8+uy} ${y+uy*8-ux} ${x} ${y}Z" fill="${c}" opacity="${m?1:.12}"/>`;
       });
       let t=shown(it.t);
       if(t&&focus&&it.r&&it.b===focus&&!it.to.every(n=>n===focus)&&DATING.test(it.t))t=backName(it.r);
@@ -781,21 +793,46 @@ function graph(){
     const at=k=>[(1-k)**2*A.x+2*k*(1-k)*C.x+k*k*B.x-w/2,(1-k)**2*A.y+2*k*(1-k)*C.y+k*k*B.y-h/2,w,h];
     const b=[.5,.4,.6,.31,.69].map(at).reduce((best,c)=>hits(c)<hits(best)?c:best);
     boxes.push(b);
-    return `<g data-edge="${key}" tabindex="0" aria-label="修改關係 ${esc(t)}"><rect x="${b[0]}" y="${b[1]}" width="${w}" height="${h}" rx="8" fill="var(--card)" stroke="${c}" stroke-width=".8"/>${rows.map((r,i)=>`<text x="${b[0]+w/2}" y="${b[1]+16+i*16}" text-anchor="middle" font-size="13" fill="var(--ink)">${esc(r)}</text>`).join('')}</g>`}).join('');
+    return `<g data-pair="${key}" data-c="${c}" data-edge="${key}" tabindex="0" aria-label="修改關係 ${esc(t)}"><rect x="${b[0]}" y="${b[1]}" width="${w}" height="${h}" rx="${Math.min(h/2,12)}" fill="var(--card)" stroke="${c}" stroke-width="1.2"/>${rows.map((r,i)=>`<text x="${b[0]+w/2}" y="${b[1]+16+i*16}" text-anchor="middle" font-size="13" fill="var(--ink)">${esc(r)}</text>`).join('')}</g>`}).join('');
   const nodes=Object.keys(P).map(n=>{const {x,y}=P[n],me=n===focus;
     const look=me?{fill:MAIN,edge:MAIN,ink:'#fff',ring:'#ffe59a'}:focus?{fill:'#f1f6f3',edge:'#7f9a8b',ink:'#1f3a2b'}:{fill:col(n),edge:col(n),ink:'#fff'};
-    return `<g data-who="${esc(n)}" tabindex="0" aria-label="${esc(n)}" opacity="${!focus||lit.has(n)?1:.25}"><title>${esc(tipText(n))}</title>${person(n,x,y,38,look)}${role[n]?`<text x="${x}" y="${y+56}" text-anchor="middle" font-size="13" fill="#8b62bd" stroke="var(--card)" stroke-width="4" paint-order="stroke">${esc(role[n])}</text>`:''}</g>`}).join('');
+    return `<g data-who="${esc(n)}" tabindex="0" aria-label="${esc(n)}" opacity="${!focus||lit.has(n)?1:.25}"><title>${esc(tipText(n))}</title>${person(n,x,y,38,look)}${role[n]?`<rect x="${x-([...role[n]].length*13+18)/2}" y="${y+46}" width="${[...role[n]].length*13+18}" height="21" rx="10.5" fill="var(--soft)" stroke="var(--line)"/><text x="${x}" y="${y+61}" text-anchor="middle" font-size="12" fill="var(--ink)">${esc(role[n])}</text>`:''}</g>`}).join('');
   return `<div class="gtools"><button data-gz="-1" aria-label="縮小">－</button><button data-gz="0" id="gzv">100%</button><button data-gz="1" aria-label="放大">＋</button></div><div class="gbox"><svg id="gsvg" class="${focus?'focus':''}" viewBox="0 ${focus?Math.min(...Object.values(P).map(q=>q.y))-70:0} ${S} ${focus?Math.max(...Object.values(P).map(q=>q.y))-Math.min(...Object.values(P).map(q=>q.y))+180:S}">${lines}${arrows}${nodes}${labels}</svg></div>`+legend;
 }
 
+let gcat='';
 let ptab='tree',big=false,zoom=0,gz=1;
 // 關係圖／族群圖縮放：100% 為貼合版面，超出可左右拖捲
 function fitGraph(){
   const svg=$('#gsvg');if(!svg)return;
   svg.style.width=Math.round(Math.min(svg.parentElement.clientWidth,1300)*gz)+'px';
+  paintCat();
   const l=$('#gzv');if(l)l.textContent=Math.round(gz*100)+'%';
 }
 addEventListener('resize',()=>{fitGraph();fitTree()});
+// 圖例篩選
+function paintCat(){
+  const svg=$('#gsvg');if(!svg)return;
+  const hit=new Set();
+  svg.classList.toggle('has-filter',!!gcat);
+  svg.querySelectorAll('[data-c]').forEach(el=>{const on=el.dataset.c===gcat;el.classList.toggle('match',on);if(on)el.dataset.pair.split('|').forEach(n=>hit.add(n))});
+  svg.querySelectorAll('g[data-who]').forEach(el=>el.classList.toggle('match',hit.has(el.dataset.who)));
+  document.querySelectorAll('[data-fc]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.fc===gcat));
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-fc]');if(b){gcat=gcat===b.dataset.fc?'':b.dataset.fc;paintCat()}});
+// 滑鼠移入人物或關係：相關者亮起，其餘淡出
+function hover(t){
+  const svg=$('#gsvg');if(!svg)return;
+  svg.classList.remove('has-hover');
+  svg.querySelectorAll('.hot').forEach(el=>el.classList.remove('hot'));
+  const el=t?.closest?.('#gsvg [data-who],#gsvg [data-pair]');
+  if(!el||!svg.querySelector('[data-pair]'))return;
+  const who0=el.dataset.who,pair=el.dataset.pair,near=new Set(who0?[who0]:pair.split('|'));
+  svg.querySelectorAll('[data-pair]').forEach(x=>{const p=x.dataset.pair.split('|');if(who0?p.includes(who0):x.dataset.pair===pair){x.classList.add('hot');p.forEach(n=>near.add(n))}});
+  svg.querySelectorAll('g[data-who]').forEach(x=>x.classList.toggle('hot',near.has(x.dataset.who)));
+  svg.classList.add('has-hover');
+}
+document.addEventListener('pointerover',e=>{if(e.pointerType==='mouse')hover(e.target)});
 const treeTools=()=>`<div class="tools"><span>${big?esc(who)+' 的樹狀圖':''}</span><button data-z="-1" aria-label="縮小">－</button><button data-z="0">適合寬度</button><button data-z="1" aria-label="放大">＋</button><button data-z="big">${big?'回關係圖':'放大檢視'}</button></div>`;
 const treeBox=()=>`${treeTools()}<div class="ptree">${tree(who)}</div>${treeNote(who)}`;
 function sidePanel(){
@@ -912,15 +949,17 @@ const curve=(A,C,B)=>Array.from({length:31},(_,i)=>{const k=i/30;return [(1-k)**
 const genoKey=()=>{const L=(t,c)=>`<span><svg viewBox="0 0 56 16" style="width:56px;height:16px;border:0;vertical-align:middle">${relLine([[2,8],[54,8]],t,c)}</svg> ${t}</span>`;
   return `<details class="keys-more"><summary>圖例</summary><div class="keys"><span>□ 男　○ 女　框內是年齡　雙框是本人　打叉是已過世</span><span>夫妻線上：／分居　／／離婚</span><span>親子虛線：收養、寄養</span>${[['親密','#27a06a'],['融合','#27a06a'],['愛恨','#d94a3d'],['敵意','#d94a3d'],['疏離','#6e828f'],['截斷','#6e828f'],['修復','#27a06a'],['男友／女友','#27a06a']].map(([t,c])=>L(t,c)).join('')}<span>→ 指向對象</span></div></details>`};
 
+let clipN=0;
 function person(n,x,y,S,{fill='var(--card)',edge='#5d7568',ink='var(--ink)',ring=''}={}){
   const f=profile(n)?.fields||{},sex=f['性別'],died=f['歿年'],born=rocParts(f['出生年月日'])[0];
   const age=died?(born===''?'歿':'歿 '+(+died-born)):String(ageOf(f['出生年月日'])).split('.')[0];
   const shape=(r,at)=>sex==='女'?`<circle cx="${x}" cy="${y}" r="${r}" ${at}/>`:`<rect x="${x-r}" y="${y-r}" width="${r*2}" height="${r*2}" rx="${sex==='男'?0:r*.45}" ${at}/>`;
   const c=[...n],name=c.length>5?c.slice(0,4).join('')+'…':n,fs=c.length>4?12:c.length===4?14:S*.42;
-  return (ring?shape(S+5,`fill="none" stroke="${ring}" stroke-width="3"`):'')+shape(S,`fill="${fill}" stroke="${edge}" stroke-width="2"`)
-    +(died?`<path d="M${x-S*.72} ${y-S*.72}L${x+S*.72} ${y+S*.72}M${x+S*.72} ${y-S*.72}L${x-S*.72} ${y+S*.72}" stroke="${ink}" stroke-width="1.2" opacity=".35"/>`:'')
-    +`<text x="${x}" y="${y+(age?0:6)}" text-anchor="middle" font-size="${fs}" font-weight="700" fill="${ink}">${esc(name)}</text>`
-    +(age?`<text x="${x}" y="${y+S*.62}" text-anchor="middle" font-size="13" fill="${ink}" opacity=".85">${age}${died?'':'歲'}</text>`:'');
+  const cid='cp'+(++clipN),top=y-S,cut=top+S*1.3;
+  return (ring?shape(S+9,`class="focus-ring" fill="${ring}" opacity=".5"`)+shape(S+5,`fill="none" stroke="${ring}" stroke-width="3"`):'')+(age?`<clipPath id="${cid}">${shape(S,'')}</clipPath><g clip-path="url(#${cid})"><rect x="${x-S}" y="${top}" width="${S*2}" height="${S*2}" fill="var(--card)"/><rect x="${x-S}" y="${top}" width="${S*2}" height="${S*1.3}" fill="${edge}"/></g>`+shape(S,`fill="none" stroke="${edge}" stroke-width="2"`):shape(S,`fill="${fill}" stroke="${edge}" stroke-width="2"`))
+    +(died?`<path d="M${x-S*.72} ${y-S*.72}L${x+S*.72} ${y+S*.72}M${x+S*.72} ${y-S*.72}L${x-S*.72} ${y+S*.72}" stroke="${age?edge:ink}" stroke-width="1.2" opacity=".35"/>`:'')
+    +`<text x="${x}" y="${y+(age?0:6)}" text-anchor="middle" font-size="${fs}" font-weight="700" fill="${age?'#fff':ink}">${esc(name)}</text>`
+    +(age?`<text x="${x}" y="${cut+(S*.7)/2+3}" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ink)">${age}${died?'':'歲'}</text>`:'');
 }
 function tree(p){
   const gen={[p]:0},todo=[p],links=family.filter(r=>FAM.includes(r.rel));
@@ -1306,7 +1345,7 @@ function render(){
   else if(tab==='map')h=mapView();
   else{
     const sel=names().includes(who);if(!sel)big=false;
-    h=sel?`<div class="split"><aside id="side" data-p="${esc(who)}">${sidePanel()}</aside><div id="split" role="separator" aria-orientation="vertical" aria-label="調整左欄寬度（左右方向鍵）" tabindex="0"></div><div class="stage">${groupBar()}${big?treeBox():graph()}</div></div>`:`<div class="stage all">${groupBar()}${graph()}</div>`;
+    h=sel?`<div class="split"><aside id="side" data-p="${esc(who)}">${sidePanel()}</aside><div id="split" role="separator" aria-orientation="vertical" aria-label="調整左欄寬度（左右方向鍵）" tabindex="0"></div><div class="stage">${groupBar()}${big?treeBox():`<div class="gcanvas">${graph()}</div>`}</div></div>`:`<div class="stage all">${groupBar()}<div class="gcanvas">${graph()}</div></div>`;
   }
   const old=$('#side'),top=old?.dataset.p===who?old.scrollTop:0,note=old?.dataset.p===who?$('#side #ferr')?.textContent:'',focus=old?.contains(document.activeElement)?document.activeElement.id:'';
   $('main').classList.toggle('wide',!draft&&['graph','map','time'].includes(tab));
