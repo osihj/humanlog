@@ -1020,7 +1020,7 @@ function relItems(n){
   sorted().forEach(e=>list(e.links).forEach(l=>{const o=l.a===n?l.b:l.a;if(l.type&&!Object.values(m).some(x=>x.o===o&&x.t===l.type))add(l.a,l.b,l.type,l.dir,'事件')}));
   return Object.values(m);
 }
-let cardTab='個人資訊';
+let cardTab='個人資料';
 document.addEventListener('click',e=>{
   const t=e.target.closest('[data-ctab],[data-sex],[data-geno]');if(!t)return;
   e.preventDefault();e.stopPropagation();
@@ -1039,11 +1039,11 @@ function infoCard(n,rels,saved){
   if(est)delete auto.星座;
   const val=f=>i?.fields?.[f]||auto[f],sex=val('性別'),age=!i?.fields?.['歿年']&&ageOf(i?.fields?.['出生年月日']),sx=[val('生肖'),val('星座')].filter(Boolean).join('／');
   const dl=[['出生年月日',rocText(val('出生年月日'))+(est?'（推估）':'')],['生肖',val('生肖')],['星座',val('星座')]].map(([f,v])=>`<div><dt>${f}</dt><dd>${esc(v||'—')}</dd></div>`).join('');
-  const BACK=['出生地','現居地','職業','學歷','族群背景','宗教','遷徙經歷'];
-  const tags=l=>l.filter(f=>val(f)).map(f=>`<span class="tg"><small>${esc(label(f))}</small>${esc(val(f))}</span>`).join('');
-  const mine=tags(fieldNames().filter(f=>!['出生年月日','生肖','星座','性別',...BACK].includes(f))),back=tags(BACK)+(i?.text?`<p class="pre">${esc(i.text)}</p>`:'');
+  // 排行固定排第一，沒填也顯示「—」
+  const tag=(f,v)=>`<span class="tg"><small>${esc(label(f))}</small>${esc(v)}</span>`;
+  const info=tag('排行',val('排行')||'—')+fieldNames().filter(f=>!['出生年月日','生肖','星座','性別','排行'].includes(f)&&val(f)).map(f=>tag(f,val(f))).join('')+(i?.text?`<p class="pre">${esc(i.text)}</p>`:'');
   const items=relItems(n),rows=items.map(({o,t,to})=>{const c=relColor(t),ar=to.length>1?'↔':to[0]===o?'→':to[0]===n?'←':'－';return `<button class="ritem" data-who="${esc(o)}"><i style="background:${c}"></i><b>${esc(t)}</b><small>${ar} ${esc(o)}</small><span>${CATS[c]||'其他'}</span></button>`}).join('');
-  const tabs=[['個人資訊',mine],['背景',back],['關係',rows]];
+  const tabs=[['個人資料',info],['關係',rows]];
   return `<section class="who"><div class="whohead"><div><strong>${esc(n)}</strong>${i?.fields?.['暱稱']?`<span class="nick">${esc(i.fields['暱稱'])}</span>`:''}</div><span class="badges">${age?`<span class="age"><b>${age}</b> 歲</span>`:''}${sex?`<span class="lv">${sex==='女'?'♀':'♂'} ${esc(sex)}</span>`:''}</span></div>
   <dl>${dl}</dl><div class="pcb"><div class="ctabs" role="tablist">${tabs.map(([k])=>`<button role="tab" data-ctab="${k}" aria-selected="${k===cardTab}">${k}${k==='關係'?`（${items.length}）`:''}</button>`).join('')}</div>
   ${tabs.map(([k,h])=>`<div class="cpane" data-pane="${k}" ${k===cardTab?'':'hidden'}>${h||'<small>尚無紀錄</small>'}</div>`).join('')}${rels}
