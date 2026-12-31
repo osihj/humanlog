@@ -393,7 +393,7 @@ main.wide{max-width:1900px}
 .sexpick>span{display:block;margin-top:10px;color:var(--dim);font-size:.9rem}
 .sexpick div{display:flex;gap:6px}
 .sexpick button{flex:1}
-.sexpick button[aria-pressed=true],.ctabs button[aria-pressed=true]{background:#319c57;border-color:#319c57;color:#fff}
+.sexpick button[aria-pressed=true]{background:#319c57;border-color:#319c57;color:#fff}
 .ctabs{display:flex;gap:6px;margin:8px 0}
 .ctabs button{flex:1;min-height:34px;padding:2px 6px;font-size:.85rem;border-radius:99px}
 .cpane{margin-bottom:8px}
@@ -411,24 +411,33 @@ svg.gl{display:inline-block;width:40px;height:12px;margin:0 6px 0 0;vertical-ali
 .area select{flex:1;min-width:0}
 .places [data-same]{min-height:30px;padding:0 12px;border-radius:99px;font-size:.82rem}
 .places [data-same][aria-pressed=true]{background:#319c57;border-color:#319c57;color:#fff}
-.toprow{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:0 6px;align-items:flex-end}
-.toprow>*{flex:0 0 auto;min-width:0;margin:0}
-.toprow>:first-child{flex:1 1 150px}
-.toprow>label:has([data-f="生肖"]){width:44px}
-.toprow>label:has([data-f="星座"]){width:70px}
-.toprow>label:has([data-f="排行"]){width:84px}
-.toprow input,.toprow select{width:100%;padding-left:4px;padding-right:2px;text-align:center}
-.toprow .sexpick div{gap:3px}
-.toprow .sexpick button{min-width:38px;padding:4px 6px}
-.toprow{gap:0 4px;font-size:.88rem}
-.toprow>:first-child{flex:1 1 128px}
-.toprow :is(input,select,button){padding-left:1px;padding-right:1px;font-size:.88rem}
-.toprow>label:has([data-f="生肖"]){width:34px}
-.toprow>label:has([data-f="星座"]){width:60px}
-.toprow>label:has([data-f="排行"]){width:66px}
-.toprow .sexpick div{gap:2px}
-.toprow .sexpick button{min-width:32px;padding:4px 0}
-.toprow>:first-child *{min-width:0}
+/* 生日列：同高、同圓角，寬度按內容分配 */
+.form{container-type:inline-size}
+.toprow{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,3.3fr) minmax(0,1fr) minmax(0,1.3fr) minmax(0,2fr) minmax(0,1.7fr);gap:6px;align-items:end;font-size:.85rem}
+.toprow>*{display:flex;flex-direction:column;gap:4px;min-width:0;margin:0}
+.toprow .sexpick>span{margin:0}
+.toprow .roc>div{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.toprow .sexpick div{gap:4px}
+.toprow .sexpick button{flex:1;min-width:0}
+.toprow :is(input:not([type=hidden]),select,button){width:100%;min-width:0;height:40px;margin:0;padding:0 2px;font-size:.88rem;text-align:center}
+@container (max-width:360px){.toprow{grid-template-columns:repeat(4,minmax(0,1fr))}.toprow>:first-child{grid-column:1/-1}}
+/* 編輯表單圓角統一 */
+#side .box :is(input,select,textarea,button:not(.stars button)),.toprow button{border-radius:10px}
+/* 現居地標題與下方欄位留白 */
+.places>span{min-height:30px;margin:10px 0 8px}
+.places [data-same]{height:30px}
+/* 姓名與暱稱 */
+.namerow{display:grid;grid-template-columns:minmax(0,1.4fr) auto minmax(0,1fr);gap:6px;align-items:end}
+.namerow label{margin:0}
+.namerow :is(input,button){height:40px}
+.nick{margin-left:8px;font-size:.9rem;color:var(--dim)}
+/* 資料卡分頁標籤 */
+.who .ctabs{gap:4px;margin:8px 0 10px;border-bottom:2px solid var(--green)}
+.who .ctabs button{flex:1;min-height:38px;margin:0 0 -2px;padding:4px 6px;border:2px solid transparent;border-bottom:0;border-radius:10px 10px 0 0;background:var(--soft);color:var(--dim);font-size:.9rem}
+.who .ctabs button:hover{transform:none;color:var(--indigo)}
+.who .ctabs button[aria-selected=true]{border-color:var(--green);border-bottom:2px solid #fff;background:#fff;color:var(--indigo)}
+/* 儲存按鈕：紅色 */
+#psave,#csave,#gsave,#esave,#bsave,#ok,#keep,[data-rsave]{background:#d94a3d;border-color:#d94a3d;color:#fff}
 </style>
 </head>
 <body>
@@ -948,7 +957,7 @@ function fitTree(){
 }
 
 const FAM=['親子','配偶','手足'],BASE=['出生年月日','生肖','星座','出生地','性別','排行','現居地','職業','學歷','宗教','歿年'];
-const fieldNames=()=>[...new Set([...BASE,...family.filter(r=>r.rel==='欄位').map(r=>r.text)])].filter(f=>f!=='活動地點'&&f!=='族群背景'&&f!=='歿年').concat('族群背景','歿年');
+const fieldNames=()=>[...new Set([...BASE,...family.filter(r=>r.rel==='欄位').map(r=>r.text)])].filter(f=>f!=='暱稱'&&f!=='活動地點'&&f!=='族群背景'&&f!=='歿年').concat('族群背景','歿年');
 // 長幼：兩人都有「排行」就比排行，否則比生日；負數代表 a 較年長
 function sibRank(v){
   const t=String(v||''),i='長次三四五六七八'.indexOf(t[0]);
@@ -995,7 +1004,7 @@ function signs(v){
   const z=[[120,'水瓶座'],[219,'雙魚座'],[321,'牡羊座'],[420,'金牛座'],[521,'雙子座'],[622,'巨蟹座'],[723,'獅子座'],[823,'處女座'],[923,'天秤座'],[1024,'天蠍座'],[1123,'射手座'],[1222,'摩羯座']].filter(x=>md>=x[0]).pop();
   return {生肖:y?'鼠牛虎兔龍蛇馬羊猴雞狗豬'[((y-4)%12+12)%12]:'',星座:z?z[1]:'摩羯座'};
 }
-const tipText=n=>{const i=profile(n);return [n,...fieldNames().filter(f=>i?.fields?.[f]).map(f=>label(f)+'：'+(f==='出生年月日'?rocText(i.fields[f])+(i.fields['生日推估']?'（推估）':''):i.fields[f])),i?.text||''].filter(Boolean).join('\n')};
+const tipText=n=>{const i=profile(n);return [n,i?.fields?.['暱稱']?'暱稱：'+i.fields['暱稱']:'',...fieldNames().filter(f=>i?.fields?.[f]).map(f=>label(f)+'：'+(f==='出生年月日'?rocText(i.fields[f])+(i.fields['生日推估']?'（推估）':''):i.fields[f])),i?.text||''].filter(Boolean).join('\n')};
 const rocParts=v=>{const m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(v||'');if(!m)return ['','',''];const y=+m[1];return [y>=1912?y-1911:y-1912,+m[2],+m[3]]};
 const rocText=v=>{const [y,m,d]=rocParts(v);return y===''?v||'':(y<0?'民國前'+(-y):'民國'+y)+'年'+m+'月'+d+'日'};
 const rocInput=v=>`<div class="roc"><span>出生年月日（民國）</span><div>${['年','月','日'].map((u,i)=>`<input data-roc="${i}" inputmode="numeric" aria-label="民國出生${u}" placeholder="${u}" value="${rocParts(v)[i]}">`).join('')}</div><input type="hidden" data-f="出生年月日" value="${esc(v)}"></div>`;
@@ -1016,7 +1025,7 @@ document.addEventListener('click',e=>{
   const t=e.target.closest('[data-ctab],[data-sex],[data-geno]');if(!t)return;
   e.preventDefault();e.stopPropagation();
   const press=(box,el)=>box.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b===el));
-  if(t.dataset.ctab){cardTab=t.dataset.ctab;press(t.parentElement,t);t.closest('.pcb').querySelectorAll('[data-pane]').forEach(x=>x.hidden=x.dataset.pane!==cardTab);return}
+  if(t.dataset.ctab){cardTab=t.dataset.ctab;t.parentElement.querySelectorAll('button').forEach(b=>b.setAttribute('aria-selected',b===t));t.closest('.pcb').querySelectorAll('[data-pane]').forEach(x=>x.hidden=x.dataset.pane!==cardTab);return}
   if(t.dataset.sex){
     const box=t.closest('.sexpick'),i=box.querySelector('input'),off=i.value===t.dataset.sex;
     i.value=off?'':t.dataset.sex;press(box,off?null:t);i.dispatchEvent(new Event('change',{bubbles:true}));return;
@@ -1035,8 +1044,8 @@ function infoCard(n,rels,saved){
   const mine=tags(fieldNames().filter(f=>!['出生年月日','生肖','星座','性別',...BACK].includes(f))),back=tags(BACK)+(i?.text?`<p class="pre">${esc(i.text)}</p>`:'');
   const items=relItems(n),rows=items.map(({o,t,to})=>{const c=relColor(t),ar=to.length>1?'↔':to[0]===o?'→':to[0]===n?'←':'－';return `<button class="ritem" data-who="${esc(o)}"><i style="background:${c}"></i><b>${esc(t)}</b><small>${ar} ${esc(o)}</small><span>${CATS[c]||'其他'}</span></button>`}).join('');
   const tabs=[['個人資訊',mine],['背景',back],['關係',rows]];
-  return `<section class="who"><div class="whohead"><div><strong>${esc(n)}</strong></div><span class="badges">${age?`<span class="age"><b>${age}</b> 歲</span>`:''}${sex?`<span class="lv">${sex==='女'?'♀':'♂'} ${esc(sex)}</span>`:''}</span></div>
-  <dl>${dl}</dl><div class="pcb"><div class="ctabs">${tabs.map(([k])=>`<button data-ctab="${k}" aria-pressed="${k===cardTab}">${k}${k==='關係'?`（${items.length}）`:''}</button>`).join('')}</div>
+  return `<section class="who"><div class="whohead"><div><strong>${esc(n)}</strong>${i?.fields?.['暱稱']?`<span class="nick">${esc(i.fields['暱稱'])}</span>`:''}</div><span class="badges">${age?`<span class="age"><b>${age}</b> 歲</span>`:''}${sex?`<span class="lv">${sex==='女'?'♀':'♂'} ${esc(sex)}</span>`:''}</span></div>
+  <dl>${dl}</dl><div class="pcb"><div class="ctabs" role="tablist">${tabs.map(([k])=>`<button role="tab" data-ctab="${k}" aria-selected="${k===cardTab}">${k}${k==='關係'?`（${items.length}）`:''}</button>`).join('')}</div>
   ${tabs.map(([k,h])=>`<div class="cpane" data-pane="${k}" ${k===cardTab?'':'hidden'}>${h||'<small>尚無紀錄</small>'}</div>`).join('')}${rels}
   <button id="pedit">${saved?'編輯資料':'＋建立人物資料'}</button></div></section>`;
 }
@@ -1350,7 +1359,7 @@ function profilePanel(){
     const opts=names().map(n=>`<option value="${esc(n)}">`).join('');
     const info=family.find(r=>r.rel==='簡介'&&r.a===kin),mine=family.filter(r=>r.b&&(r.a===kin||r.b===kin));
     const saved=!!(info?.text||Object.values(info?.fields||{}).some(Boolean));
-    const bio=editBio===kin?`<div class="box"><div class="row"><input id="newname" value="${esc(kin)}" aria-label="人物姓名"><button id="prename">改名</button></div>
+    const bio=editBio===kin?`<div class="box"><div class="namerow"><label>姓名<input id="newname" value="${esc(kin)}"></label><button id="prename">改名</button><label>暱稱<input data-f="暱稱" value="${esc(info?.fields?.['暱稱'])}"></label></div>
     <label><input type="checkbox" id="intext" style="width:auto"> 事件內文的舊名字一起換</label>
     <div class="form">${(one=>`<div class="toprow">${TOP.map(one).join('')}</div>`+fieldNames().filter(f=>!TOP.includes(f)).map(one).join(''))(f=>(f==='出生地'?'<div id="signbox" class="seg" hidden></div>':'')+(f==='出生年月日'?rocInput(info?.fields?.[f]):f==='出生地'?placePick(info?.fields?.['出生地'],info?.fields?.['現居地']):f==='現居地'?'':f==='排行'?rankPick(info?.fields?.[f],info?.fields?.['性別']):f==='性別'?sexPick(info?.fields?.[f]):LISTS[f]?listPick(f,info?.fields?.[f]):`<label>${esc(f)}${f==='性別'?`<select data-f="性別">${['','女','男'].map(o=>`<option value="${o}" ${info?.fields?.['性別']===o?'selected':''}>${o||'未指定'}</option>`).join('')}</select>`:`<input data-f="${esc(f)}" placeholder="${f==='歿年'?'民國年，健在請留空':f==='出生地'?'如：新竹縣':f==='排行'?'1 為老大':''}" type="${f==='出生年月日'?'date':'text'}" value="${esc(info?.fields?.[f]||(f==='星座'&&info?.fields?.['生日推估']?'':signs(info?.fields?.['出生年月日'])[f]))}">`}</label>`))}</div>
     <label>補充（身分、來歷）<textarea id="pnote" rows="3">${esc(info?info.text:'')}</textarea></label>${mine.length?relList(mine):''}<p><button class="main" id="psave">儲存資料</button> <button id="pcancel">取消</button></p></div>`
