@@ -387,6 +387,9 @@ main.wide{max-width:1900px}
 .who .whohead strong{font-size:1.3rem}
 .who .pcb{padding:4px 20px 6px}
 .who .ritem{display:flex;align-items:center;gap:10px;width:100%;margin:0 0 8px;text-align:left;border-radius:12px}
+.hist{display:flex;justify-content:flex-end;gap:6px;margin-bottom:6px}
+.hist button{min-height:34px;padding:2px 14px}
+.hist button:disabled{opacity:.4;cursor:default}
 </style>
 </head>
 <body>
@@ -431,13 +434,33 @@ const sorted=()=>[...events].sort((a,b)=>(a.date+(a.time||'')).localeCompare(b.d
 let family=[],kin='';
 const names=()=>[...new Set([...family.flatMap(r=>[r.a,r.b]),...events.flatMap(e=>[...list(e.people),...list(e.quotes).map(x=>x.who),...list(e.links).flatMap(l=>[l.a,l.b])])])].filter(Boolean);
 
+let past=[],future=[],step=null,replay=false;
+const rows=c=>({events,notes,family})[c];
+function record(col,id,before,after){
+  if(replay)return;
+  if(!step){past.push(step=[]);if(past.length>30)past.shift();future=[]}
+  step.push({col,id,before,after});
+}
+async function travel(back){
+  const from=back?past:future,ops=from.pop();if(!ops)return;
+  replay=true;step=null;
+  for(const o of back?[...ops].reverse():ops){const v=back?o.before:o.after;if(v)await save(o.col,v);else await remove(o.col,o.id)}
+  replay=false;(back?future:past).push(ops);render();say(back?'已復原上一步。':'已重做。');
+}
+document.addEventListener('click',e=>{
+  const id=e.target.closest('button')?.id;
+  if(id==='undo'||id==='redo'){if(!replay)travel(id==='undo')}else step=null;
+},true);
 async function save(col,item){
+  const before=rows(col).find(x=>x.id===item.id),old=before&&{...before};
   try{ if(db) await db.doc(col+'/'+item.id).set(item); }catch(e){say('儲存失敗，請稍後再試。');return false}
   const arr={events,notes,family}[col],i=arr.findIndex(x=>x.id===item.id);
-  i<0?arr.push(item):arr[i]=item; return true;
+  i<0?arr.push(item):arr[i]=item; record(col,item.id,old,{...item}); return true;
 }
 async function remove(col,id){
+  const gone=rows(col).find(x=>x.id===id);
   try{ if(db) await db.doc(col+'/'+id).delete(); }catch(e){return say('刪除失敗。')}
+  if(gone)record(col,id,{...gone},null);
   if(col==='family')family=family.filter(x=>x.id!==id); else if(col==='events')events=events.filter(x=>x.id!==id); else notes=notes.filter(x=>x.id!==id);
   render();
 }
@@ -740,7 +763,7 @@ const MAIN='#2f8f63';
 const DATING=/^(男友|女友)$/;
 const gender=n=>profile(n)?.fields?.['性別'];
 const backName=r=>r.back||(DATING.test(r.rel)?({'女':'女友','男':'男友'}[gender(r.a)]||(r.rel==='男友'?'女友':'男友')):r.rel);
-const catLegend=()=>`<div class="legend">${[['#bd7f1c','家人'],['#27a06a','友好／戀情'],['#d94a3d','對立'],['#8b62bd','上對下'],['#6e828f','其他']].map(([c,l])=>`<button data-fc="${c}" aria-pressed="${gcat===c}"><i style="background:${c}"></i>${l}</button>`).join('')}<span>→ 單方</span><span>↔ 雙方</span><span>┄ 推測／曖昧</span><span>○ 女　□ 男　▢ 未指定</span></div>`;
+const catLegend=()=>`<div class="legend">${[['#bd7f1c','家人'],['#27a06a','友好／戀情'],['#d94a3d','對立'],['#8b62bd','上對下'],['#6e828f','其他']].map(([c,l])=>`<button data-fc="${c}" aria-pressed="${gcat===c}"><i style="background:${c}"></i>${l}</button>`).join('')}<span>→ 單方</span><span>↔ 雙方</span><span>┄ 推測／曖昧</span><span>○ 女　□ 男　⬠ 未指定</span></div>`;
 function graph(){
   let ns=names(); if(!ns.length)return '<p>尚無人物。記下第一件事，關係圖就會長出來。</p>';
   if(!grp&&!ns.includes(who))return roster();
@@ -793,7 +816,7 @@ function graph(){
     const A=P[e.a],B=P[e.b],L=Math.hypot(B.x-A.x,B.y-A.y)||1,px=-(B.y-A.y)/L,py=(B.x-A.x)/L,m=main(e),its=e.items.length?e.items:[{t:'',to:[]}];
     its.forEach((it,i)=>{
       const off=(i-(its.length-1)/2)*44,C={x:(A.x+B.x)/2+px*off*2,y:(A.y+B.y)/2+py*off*2},c=relColor(it.t),d0=`M${A.x} ${A.y}Q${C.x} ${C.y} ${B.x} ${B.y}`,key=esc(e.a+'|'+e.b);
-      lines+=`<g class="${/曖昧|推測|疑|[?？]/.test(it.t)?'dash':''}" data-pair="${key}" data-c="${c}" opacity="${m?1:.15}">${relLine(curve(A,C,B),it.t,c,focus&&m?1.3:1)}</g>${m&&it.t?`<path data-pair="${key}" data-edge="${key}" d="${d0}" fill="none" stroke="transparent" stroke-width="18"/>`:''}`;
+      lines+=`<g class="${/曖昧|推測|同住|疑|[?？]/.test(it.t)?'dash':''}" data-pair="${key}" data-c="${c}" opacity="${m?1:.15}">${relLine(curve(A,C,B),it.t,c,focus&&m?1.3:1)}</g>${m&&it.t?`<path data-pair="${key}" data-edge="${key}" d="${d0}" fill="none" stroke="transparent" stroke-width="18"/>`:''}`;
       [...new Set(it.to)].forEach(n=>{
         // 沿著曲線往外找離圓心 d 的位置，箭頭才會貼在線上
         const N=P[n],O=n===e.a?B:A,at=k=>({x:(1-k)**2*N.x+2*k*(1-k)*C.x+k*k*O.x,y:(1-k)**2*N.y+2*k*(1-k)*C.y+k*k*O.y});
@@ -834,6 +857,7 @@ addEventListener('resize',()=>{fitGraph();fitTree()});
 const SVGS='#gsvg,.tsvg',NODES='g[data-who],g[data-kin]',who0f=el=>el.dataset.who||el.dataset.kin;
 let picked='';
 function paintCat(){
+  if($('#undo')){$('#undo').disabled=!past.length;$('#redo').disabled=!future.length}
   document.querySelectorAll(SVGS).forEach(svg=>{
     const hit=new Set();
     svg.classList.toggle('has-filter',!!gcat);
@@ -884,7 +908,7 @@ function fitTree(){
   if(me){const bb=me.getBBox();box.scrollLeft=(bb.x+bb.width/2)*k-box.clientWidth/2}
 }
 
-const FAM=['親子','配偶','手足'],BASE=['出生年月日','生肖','星座','出生地','身高','體重','性別','排行','人物性格','歿年'];
+const FAM=['親子','配偶','手足'],BASE=['出生年月日','生肖','星座','出生地','身高','體重','性別','排行','人物性格','現居地','職業','學歷','族群背景','宗教','遷徙經歷','歿年'];
 const fieldNames=()=>[...new Set([...BASE,...family.filter(r=>r.rel==='欄位').map(r=>r.text)])].filter(f=>f!=='活動地點');
 // 長幼：兩人都有「排行」就比排行，否則比生日；負數代表 a 較年長
 function cmpAge(a,b){
@@ -991,7 +1015,8 @@ let clipN=0;
 function person(n,x,y,S,{fill='var(--card)',edge='#5d7568',ink='var(--ink)',ring=''}={}){
   const f=profile(n)?.fields||{},sex=f['性別'],died=f['歿年'],born=rocParts(f['出生年月日'])[0];
   const age=died?(born===''?'歿':'歿 '+(+died-born)):String(ageOf(f['出生年月日'])).split('.')[0];
-  const shape=(r,at)=>sex==='女'?`<circle cx="${x}" cy="${y}" r="${r}" ${at}/>`:`<rect x="${x-r}" y="${y-r}" width="${r*2}" height="${r*2}" rx="${sex==='男'?0:r*.45}" ${at}/>`;
+  const penta=r=>[0,1,2,3,4].map(i=>{const a=i*1.2566-1.5708;return (x+r*1.08*Math.cos(a)).toFixed(1)+','+(y+r*1.08*Math.sin(a)).toFixed(1)}).join(' ');
+  const shape=(r,at)=>sex!=='男'&&sex!=='女'?`<polygon points="${penta(r)}" stroke-linejoin="round" ${at}/>`:sex==='女'?`<circle cx="${x}" cy="${y}" r="${r}" ${at}/>`:`<rect x="${x-r}" y="${y-r}" width="${r*2}" height="${r*2}" rx="${sex==='男'?0:r*.45}" ${at}/>`;
   const c=[...n],name=c.length>5?c.slice(0,4).join('')+'…':n,fs=c.length>4?12:c.length===4?14:S*.42;
   const cid='cp'+(++clipN),top=y-S,cut=top+S*1.3;
   return (ring?shape(S+9,`class="focus-ring" fill="${ring}" opacity=".5"`)+shape(S+5,`fill="none" stroke="${ring}" stroke-width="3"`):'')+(age?`<clipPath id="${cid}">${shape(S,'')}</clipPath><g clip-path="url(#${cid})"><rect x="${x-S}" y="${top}" width="${S*2}" height="${S*2}" fill="var(--card)"/><rect x="${x-S}" y="${top}" width="${S*2}" height="${S*1.3}" fill="${edge}"/></g>`+shape(S,`fill="none" stroke="${edge}" stroke-width="2"`):shape(S,`fill="${fill}" stroke="${edge}" stroke-width="2"`))
@@ -1011,6 +1036,7 @@ function tree(p){
   sorted().forEach(e=>list(e.links).forEach(l=>{const o=l.a===p?l.b:l.b===p?l.a:'';if(o&&o!==p&&l.type)latest[o]=l}));
   Object.entries(latest).forEach(([o,l])=>{const t=l.type;to[o]=new Set(arrowTo(t,l.a,l.b,l.dir));if(!(SPOUSE.test(t)&&links.some(r=>r.rel==='配偶'&&[r.a,r.b].includes(p)&&[r.a,r.b].includes(o))))add(o,t)});
   Object.keys(extra).forEach(o=>{const f=fixedTo(p,o);if(f)to[o]=new Set(f)});
+  Object.keys(extra).forEach(o=>{if(o in gen&&extra[o].join()==='同住'){delete extra[o];delete to[o]}});
   const rest={};
   Object.keys(extra).forEach(o=>{if(!(o in gen)){const k=extra[o].join('、');(rest[k]=rest[k]||[]).push(o);delete extra[o];delete to[o]}});
   const org=orgChart(p),plain=o=>family.some(r=>r.b&&!chain(r.rel)&&((r.a===p&&r.b===o)||(r.a===o&&r.b===p)));
@@ -1082,6 +1108,10 @@ function tree(p){
     lines+=`<path d="M${A.x} ${A.y-S}V${A.y-S-18}H${B.x}V${B.y-S}" fill="none" stroke="var(--indigo)" stroke-width="2"/>`+(r.status?`<text x="${(A.x+B.x)/2}" y="${A.y-S-22}" text-anchor="middle" font-size="11" fill="var(--dim)">${esc(r.status)}</text>`:'');
     lines=lines.slice(0,mark)+tag(r.a+'|'+r.b,lines.slice(mark));
   });
+  family.filter(r=>r.rel==='同住'&&has(r.a)&&has(r.b)).forEach(r=>{
+    const A=P[r.a],B=P[r.b],y=Math.max(A.y,B.y)+S+30;
+    lines+=tag(r.a+'|'+r.b,`<path d="M${A.x} ${A.y+S}Q${(A.x+B.x)/2} ${y} ${B.x} ${B.y+S}" fill="none" stroke="#2f8f63" stroke-width="1.8" stroke-dasharray="5 4"/><text x="${(A.x+B.x)/2}" y="${y}" text-anchor="middle" font-size="11" fill="var(--dim)">同住</text>`,'#6e828f');
+  });
   const short=t=>[...t].length>8?[...t].slice(0,7).join('')+'…':t;
   const box=n=>{
     const {x,y}=P[n],t=extra[n]?.join('、'),me=n===p;
@@ -1124,7 +1154,7 @@ let lastRel='母親';
 const isFam=v=>['母親','父親','子女','配偶','手足'].includes(v);
 function addBox(opts){
   const custom=[...new Set(family.filter(r=>r.b&&!FAM.includes(r.rel)).map(r=>r.rel))];
-  const others=[...new Set(['朋友','男友','女友','親密','疏離','敵意','照顧','截斷',...custom])];
+  const others=[...new Set(['朋友','同住','男友','女友','親密','疏離','敵意','照顧','截斷',...custom])];
   if(lastRel&&!isFam(lastRel)&&!others.includes(lastRel))lastRel='母親';
   const chip=(v,l=v)=>`<button data-rel="${esc(v)}" aria-pressed="${v===lastRel}">${esc(l)}</button>`;
   return `<div class="box"><div class="seg">${['母親','父親'].map(v=>chip(v)).join('')}${chip('配偶','夫妻')}${chip('子女')}${chip('手足')}<i></i>${others.map(v=>chip(v)).join('')}${chip('','自訂')}</div>
@@ -1396,7 +1426,7 @@ function render(){
   else if(tab==='map')h=mapView();
   else{
     const sel=names().includes(who);if(!sel)big=false;
-    h=sel?`<div class="split"><aside id="side" data-p="${esc(who)}">${sidePanel()}</aside><div id="split" role="separator" aria-orientation="vertical" aria-label="調整左欄寬度（左右方向鍵）" tabindex="0"></div><div class="stage">${groupBar()}<div class="gcanvas"><div class="seg2"><button ${big?'data-z="big"':''} aria-pressed="${!big}">人物關係</button><button ${big?'':'data-z="big"'} aria-pressed="${big}">家族樹</button></div>${big?treeBox():graph()}</div></div></div>`:`<div class="stage all">${groupBar()}<div class="gcanvas">${graph()}</div></div>`;
+    h=sel?`<div class="split"><aside id="side" data-p="${esc(who)}">${sidePanel()}</aside><div id="split" role="separator" aria-orientation="vertical" aria-label="調整左欄寬度（左右方向鍵）" tabindex="0"></div><div class="stage">${groupBar()}<div class="gcanvas"><div class="hist"><button id="undo">↶ 復原</button><button id="redo">↷ 重做</button></div><div class="seg2"><button ${big?'data-z="big"':''} aria-pressed="${!big}">人物關係</button><button ${big?'':'data-z="big"'} aria-pressed="${big}">家族樹</button></div>${big?treeBox():graph()}</div></div></div>`:`<div class="stage all">${groupBar()}<div class="gcanvas">${graph()}</div></div>`;
   }
   const old=$('#side'),top=old?.dataset.p===who?old.scrollTop:0,note=old?.dataset.p===who?$('#side #ferr')?.textContent:'',focus=old?.contains(document.activeElement)?document.activeElement.id:'';
   $('main').classList.toggle('wide',!draft&&['graph','map','time'].includes(tab));
