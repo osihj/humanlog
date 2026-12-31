@@ -449,6 +449,17 @@ svg.gl{display:inline-block;width:40px;height:12px;margin:0 6px 0 0;vertical-ali
 .who .info dd{margin:2px 0 0;font-size:1rem;font-weight:700;white-space:normal;overflow-wrap:anywhere}
 .who .info dd.none{font-weight:400;color:var(--dim)}
 .who .cpane p.note{padding:10px 14px;background:var(--soft);border-radius:14px;line-height:1.7}
+/* 新增關係 */
+#quick .box.addrel,.box.addrel{display:flex;flex-direction:column;gap:10px}
+.addrel label{margin:0}
+.addrel select,.addrel input{width:100%;min-width:0;margin:0}
+.addrel .row{display:flex;gap:8px;margin:0;align-items:center}
+.addrel .row>*{flex:1;min-width:0}
+.addrel .row>button{flex:0 0 auto}
+.addrel [hidden]{display:none}
+.addrel small{color:var(--dim)}
+.addrel .mood{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line);padding-top:12px}
+.addrel .mood>button{align-self:flex-start}
 </style>
 </head>
 <body>
@@ -475,7 +486,21 @@ let secCache=null;
 const col=n=>{const l=secCache||(secCache=sections()),i=l.findIndex(x=>x[1].includes(n));return i<0||l[i][0]==='其他人物'?'#7f8d87':HUES[i%HUES.length]};
 // 職稱關係：存成「輔導→組員」，舊的「上對下·輔導」也認得
 const chain=t=>{const m=/^(?:上對下(?:·(.*))?|(.+)→(.+))$/.exec(t);return m&&[m[2]||m[1]||'上級',m[3]||'組員']};
-const relColor=t=>/上對下|→/.test(t)?'#8b62bd':/敵|仇|爭|怨|對立|衝突|不滿|罰|忌|愛恨|不合|吵/.test(t)?'#d94a3d':/配偶|手足|親子|夫|妻|兄|弟|姊|妹/.test(t)?'#bd7f1c':/友|戀|盟|愛(?!恨)|信|支持|幫|合作|親密|融合|修復/.test(t)?'#27a06a':/令|上司|下屬|主管|師|徒|指示/.test(t)?'#8b62bd':'#6e828f';
+// 稱謂表：「對方是我的 X」→ 我是對方的 [男, 女, 性別未填]
+const KIN={
+  祖父:['孫子','孫女','孫輩'],祖母:['孫子','孫女','孫輩'],外公:['外孫','外孫女','外孫輩'],外婆:['外孫','外孫女','外孫輩'],
+  孫子:['祖父','祖母','祖父母'],孫女:['祖父','祖母','祖父母'],外孫:['外公','外婆','外祖父母'],外孫女:['外公','外婆','外祖父母'],
+  伯父:['姪子','姪女','姪輩'],叔叔:['姪子','姪女','姪輩'],姑姑:['姪子','姪女','姪輩'],舅舅:['外甥','外甥女','外甥輩'],阿姨:['外甥','外甥女','外甥輩'],
+  姪子:['伯叔','姑姑','伯叔姑'],姪女:['伯叔','姑姑','伯叔姑'],外甥:['舅舅','阿姨','舅姨'],外甥女:['舅舅','阿姨','舅姨'],
+  堂哥:['堂弟','堂妹','堂弟妹'],堂姊:['堂弟','堂妹','堂弟妹'],堂弟:['堂哥','堂姊','堂兄姊'],堂妹:['堂哥','堂姊','堂兄姊'],
+  表哥:['表弟','表妹','表弟妹'],表姊:['表弟','表妹','表弟妹'],表弟:['表哥','表姊','表兄姊'],表妹:['表哥','表姊','表兄姊'],
+  公公:['媳婦','媳婦','媳婦'],婆婆:['媳婦','媳婦','媳婦'],媳婦:['公公','婆婆','公婆'],岳父:['女婿','女婿','女婿'],岳母:['女婿','女婿','女婿'],女婿:['岳父','岳母','岳父母'],
+  伯母:['姪子','姪女','姪輩'],嬸嬸:['姪子','姪女','姪輩'],姑丈:['姪子','姪女','姪輩'],舅媽:['外甥','外甥女','外甥輩'],姨丈:['外甥','外甥女','外甥輩'],
+  嫂嫂:['小叔','小姑','小叔姑'],弟媳:['大伯','大姑','大伯姑'],姊夫:['小舅子','小姨子','妻弟妹'],妹夫:['大舅子','大姨子','妻兄姊'],
+  大伯:['弟媳','弟媳','弟媳'],小叔:['嫂嫂','嫂嫂','嫂嫂'],大姑:['弟媳','弟媳','弟媳'],小姑:['嫂嫂','嫂嫂','嫂嫂']
+};
+const KIN_WORDS=new Set([...Object.keys(KIN),...Object.values(KIN).flat()]);
+const relColor=t=>KIN_WORDS.has(t)?'#bd7f1c':/上對下|→/.test(t)?'#8b62bd':/敵|仇|爭|怨|對立|衝突|不滿|罰|忌|愛恨|不合|吵/.test(t)?'#d94a3d':/配偶|手足|親子|夫|妻|兄|弟|姊|妹/.test(t)?'#bd7f1c':/友|戀|盟|愛(?!恨)|信|支持|幫|合作|親密|融合|修復/.test(t)?'#27a06a':/令|上司|下屬|主管|師|徒|指示/.test(t)?'#8b62bd':'#6e828f';
 
 function timeline(){
   const bar=`<div class="row"><button data-mode="cal" class="${mode==='cal'&&!q?'on':''}">月曆</button><button data-mode="list" class="${mode==='list'||q?'on':''}">列表</button><input id="q" aria-label="搜尋" placeholder="搜尋人物、地點、話語，按 Enter" value="${esc(q)}"></div>`;
@@ -885,7 +910,7 @@ function graph(){
         arrows+=`<path data-pair="${key}" data-c="${c}" d="M${x} ${y}Q${x+ux*8-uy} ${y+uy*8+ux} ${X-uy*4.2} ${Y+ux*4.2}L${x+ux*9} ${y+uy*9}L${X+uy*4.2} ${Y-ux*4.2}Q${x+ux*8+uy} ${y+uy*8-ux} ${x} ${y}Z" fill="${c}" opacity="${m?1:.12}"/>`;
       });
       let t=shown(it.t);
-      if(t&&focus&&it.r&&it.b===focus&&!it.to.every(n=>n===focus)&&DATING.test(it.t))t=backName(it.r);
+      if(t&&focus&&it.r&&it.b===focus&&!it.to.every(n=>n===focus)&&(DATING.test(it.t)||it.r.kin))t=backName(it.r);
       t+=it.r?.mark||'';
       if(t&&m)tags.push({t,c,A,B,C,key});
     });
@@ -1027,7 +1052,7 @@ function ageOf(v){
 const CATS={'#bd7f1c':'家人','#27a06a':'友好／戀情','#d94a3d':'對立','#8b62bd':'上對下'};
 function relItems(n){
   const m={},add=(a,b,t,dir,key)=>{const o=a===n?b:b===n?a:'';if(o&&o!==n&&t)m[key?o+'|'+key:o]={o,t,to:arrowTo(t,a,b,dir)}};
-  family.forEach(r=>{if(r.b){const t=r.rel==='配偶'?'夫妻':r.rel;add(r.a,r.b,t,r.dir,t)}});
+  family.forEach(r=>{if(r.b){const t=r.kin&&r.b===n?r.back:r.rel==='配偶'?'夫妻':r.rel;add(r.a,r.b,t,r.dir,t)}});
   sorted().forEach(e=>list(e.links).forEach(l=>{const o=l.a===n?l.b:l.a;if(l.type&&!Object.values(m).some(x=>x.o===o&&x.t===l.type))add(l.a,l.b,l.type,l.dir,'事件')}));
   return Object.values(m);
 }
@@ -1237,17 +1262,52 @@ function kidBox(){
   });
   return kids.map((k,i)=>`<div class="box seg"><span>${esc(k.child)}的</span>${(k.guess?[k.guess,'繼'+k.guess[0]]:['母親','父親','繼母','繼父']).map(o=>`<button data-kid="${i}" data-v="${o}">${o}</button>`).join('')}<button data-kid="${i}" data-v="無親屬關係">無關</button></div>`).join('');
 }
-let lastRel='母親';
+let lastRel='母親',lastMood='親密';
 const isFam=v=>['母親','父親','子女','配偶','手足'].includes(v);
+const addId=v=>isFam(v)?'fadd':KIN[v]?'kadd':'oadd';
+const GROUPS=[
+  ['直系親屬',['母親','父親','子女','祖父','祖母','外公','外婆','孫子','孫女','外孫','外孫女']],
+  ['手足與旁系',['手足','伯父','叔叔','姑姑','舅舅','阿姨','姪子','姪女','外甥','外甥女','堂哥','堂姊','堂弟','堂妹','表哥','表姊','表弟','表妹']],
+  ['配偶與姻親',['配偶','公公','婆婆','媳婦','岳父','岳母','女婿','伯母','嬸嬸','姑丈','舅媽','姨丈','嫂嫂','弟媳','姊夫','妹夫','大伯','小叔','大姑','小姑']],
+  ['社交',['朋友','同班','同事','同住','男友','女友']]
+];
+const MOODS=['親密','融合','愛恨','敵意','疏離','截斷','修復','照顧','曖昧','單戀','利用'];
+const ONE_WAY_MOOD=/照顧|單戀|利用/;
+const myTitle=(term,me)=>KIN[term][{男:0,女:1}[gender(me)]??2];
+const kinHint=(term,n)=>{
+  if(!KIN[term])return '';
+  const o=n||'對方',back=myTitle(term,kin);
+  return `${o}是${kin}的${term}，${kin}是${o}的${back}。`+(gender(kin)?'':`（填了${kin}的性別，稱謂會更準確）`);
+};
+const opt=(v,sel,l=v)=>`<option value="${esc(v)}" ${v===sel?'selected':''}>${esc(l)}</option>`;
 function addBox(opts){
-  const custom=[...new Set(family.filter(r=>r.b&&!FAM.includes(r.rel)).map(r=>r.rel))];
-  const others=[...new Set(['朋友','同住','男友','女友','親密','融合','愛恨','敵意','疏離','截斷','修復','照顧',...custom])];
-  if(lastRel&&!isFam(lastRel)&&!others.includes(lastRel))lastRel='母親';
-  const chip=(v,l=v)=>`<button data-rel="${esc(v)}" aria-pressed="${v===lastRel}">${GENO.includes(v)?genoLine(v):''}${esc(l)}</button>`;
-  return `<div class="box"><div class="seg">${['母親','父親'].map(v=>chip(v)).join('')}${chip('配偶','夫妻')}${chip('子女')}${chip('手足')}<i></i>${others.map(v=>chip(v)).join('')}${chip('','自訂')}</div>
+  const listed=GROUPS.flatMap(g=>g[1]);
+  const used=[...new Set(family.filter(r=>r.b&&!r.kin&&!FAM.includes(r.rel)&&!listed.includes(r.rel)&&!MOODS.includes(r.rel)).map(r=>r.rel))];
+  if(lastRel&&!listed.includes(lastRel)&&!used.includes(lastRel))lastRel='母親';
+  const groups=[...GROUPS,...(used.length?[['曾用過的名稱',used]]:[])];
+  const others=[...new Set(family.filter(r=>r.b&&(r.a===kin||r.b===kin)).map(r=>r.a===kin?r.b:r.a))];
+  return `<div class="box addrel">
+  <label>對方是${esc(kin)}的<select id="rsel">${groups.map(([g,l])=>`<optgroup label="${g}">${l.map(v=>opt(v,lastRel,v==='配偶'?'夫妻':v)).join('')}</optgroup>`).join('')}${opt('',lastRel,'自訂…')}</select></label>
   <input type="hidden" id="frel" value="${esc(lastRel)}"><input type="hidden" id="otype" value="${esc(lastRel)}">
-  <div class="row"><input id="ocustom" placeholder="關係名稱，如：同事" aria-label="自訂關係名稱" ${lastRel===''?'':'hidden'}><input id="fname" list="people" placeholder="輸入姓名，按 Enter 加入" aria-label="姓名" autocomplete="off"><datalist id="people">${opts}</datalist><button class="main" id="${isFam(lastRel)?'fadd':'oadd'}" data-add>加入</button></div></div>`;
+  <input id="ocustom" placeholder="關係名稱" aria-label="自訂關係名稱" ${lastRel===''?'':'hidden'}>
+  <div class="row"><input id="fname" list="people" placeholder="對方姓名" aria-label="姓名" autocomplete="off"><datalist id="people">${opts}</datalist><button class="main" id="${addId(lastRel)}" data-add>加入</button></div>
+  <small id="khint">${esc(kinHint(lastRel,''))}</small>
+  ${others.length?`<div class="mood"><b>互動狀態</b>
+    <div class="row"><select id="mwho" aria-label="對象">${others.map(n=>opt(n,'')).join('')}</select><select id="msel" aria-label="互動狀態">${MOODS.map(v=>opt(v,lastMood,ONE_WAY_MOOD.test(v)?v+'（單方）':v)).join('')}${opt('',lastMood,'自訂…')}</select></div>
+    <input id="mcustom" placeholder="互動名稱" aria-label="自訂互動名稱" ${lastMood===''?'':'hidden'}>
+    <button id="iadd">加上互動</button></div>`:''}
+  </div>`;
 }
+document.addEventListener('change',e=>{
+  const t=e.target;
+  if(t.id==='msel'){lastMood=t.value;t.closest('.mood').querySelector('#mcustom').hidden=!!t.value;return}
+  if(t.id!=='rsel')return;
+  const box=t.closest('.addrel'),q=x=>box.querySelector(x);
+  lastRel=q('#frel').value=q('#otype').value=t.value;
+  q('#ocustom').hidden=!!t.value;q('[data-add]').id=addId(t.value);
+  q('#khint').textContent=kinHint(t.value,q('#fname').value.trim());
+});
+document.addEventListener('input',e=>{if(e.target.id!=='fname')return;const box=e.target.closest('.addrel');if(box)box.querySelector('#khint').textContent=kinHint(box.querySelector('#frel').value,e.target.value.trim())});
 // 已建立的關係：點名稱就地修改，✕ 移除
 function relList(mine){
   const plain='border:0;background:none;padding:0 4px';
@@ -1255,13 +1315,13 @@ function relList(mine){
     const o=r.a===kin?r.b:r.a,fm=FAM.includes(r.rel),to=arrowTo(r.rel,r.a,r.b,r.dir);
     const type=r.rel==='親子'?(r.a===kin?'子女':r.role||'父母'):r.rel==='配偶'?'夫妻':r.rel==='手足'?'手足':'';
     const dir=to.length===2?'both':to[0]===o?'out':'in';
-    const label=fm?`${r.rel==='手足'?sibLabel(kin,o):type}　${o}`:`${r.rel} ${{both:'↔',out:'→',in:'←'}[dir]} ${o}`;
+    const label=r.kin?`${r.a===kin?r.rel:r.back}　${o}`:fm?`${r.rel==='手足'?sibLabel(kin,o):type}　${o}`:`${r.rel} ${{both:'↔',out:'→',in:'←'}[dir]} ${o}`;
     const types=['母親','父親',...(type==='父母'?['父母']:[]),'子女','夫妻','手足',''];
     const pick=(list,v)=>list.map(([k,l])=>`<option value="${esc(k)}" ${k===v?'selected':''}>${esc(l)}</option>`).join('');
     const fromEvent=events.some(e=>list(e.links).some(l=>[l.a,l.b].includes(kin)&&[l.a,l.b].includes(o)));
     const STATUS={夫妻:['','分居','離婚'],子女:['','收養','寄養'],母親:['','收養','寄養'],父親:['','收養','寄養'],父母:['','收養','寄養'],手足:['','雙胞胎']};
     const extraSel=Object.entries(STATUS).map(([k,v])=>`<select data-estatus="${k}" aria-label="狀態" ${k===type?'':'hidden'}>${v.map(x=>`<option value="${x}" ${x===(r.status||'')?'selected':''}>${x||(k==='夫妻'?'婚姻中':k==='手足'?'一般手足':'親生')}</option>`).join('')}</select>`).join('')+`<input data-esince inputmode="numeric" placeholder="結婚年（民國）" aria-label="結婚年" value="${esc(r.since||'')}" ${type==='夫妻'?'':'hidden'}>`;
-    return {chip:`<span class="chip"><button data-redit="${r.id}" style="${plain}" aria-label="修改與${esc(o)}的關係">${esc(label)} ✎</button><button data-unlink="${r.id}" aria-label="移除與${esc(o)}的關係" style="${plain}">✕</button></span>`,
+    return {chip:`<span class="chip">${r.kin?`<span>${esc(label)}</span>`:`<button data-redit="${r.id}" style="${plain}" aria-label="修改與${esc(o)}的關係">${esc(label)} ✎</button>`}<button data-unlink="${r.id}" aria-label="移除與${esc(o)}的關係" style="${plain}">✕</button></span>`,
     form:`<div class="box" data-rform="${r.id}" hidden><b>修改與 ${esc(o)} 的關係</b>
     <div class="row"><select data-etype aria-label="關係類型">${pick(types.map(v=>[v,v||'其他關係']),type)}</select>${extraSel}<input data-ename placeholder="關係名稱" aria-label="關係名稱" value="${esc(fm?'':r.rel)}" ${type?'hidden':''}>${genoPick(r.rel)}<select data-edir aria-label="方向" ${type?'hidden':''}>${pick([['both',kin+' ↔ '+o],['out',kin+' → '+o],['in',o+' → '+kin]],fm?'both':dir)}</select></div>
     ${fromEvent?'<p><small>事件裡也記了兩人的關係：箭頭以這裡儲存的方向為準，事件的關係名稱仍會顯示。</small></p>':''}
@@ -1447,6 +1507,21 @@ async function famClick(t){
   }
   if(t.id==='gdel'){if(t.textContent!=='確定刪除？'){t.textContent='確定刪除？';return}grp='';$('#fam').close();return remove('family',editing)}
   if(t.id==='prename')return rename(t);
+  if(t.id==='kadd'){
+    const r=$('#frel').value,n=$('#fname').value.trim();
+    if(!n||n===kin)return ferr('請輸入對方的姓名。');
+    if(family.some(x=>(x.kin||FAM.includes(x.rel))&&((x.a===kin&&x.b===n)||(x.a===n&&x.b===kin))))return ferr('兩人已有親屬關係，請先移除再新增。');
+    if(!await saveProfile()||!await save('family',{id:uid(),a:kin,b:n,rel:r,back:myTitle(r,kin),dir:'both',kin:true}))return ferr('儲存失敗。');
+    fam();$('#fname').focus();return render();
+  }
+  if(t.id==='iadd'){
+    const r=$('#msel').value||$('#mcustom').value.trim(),n=$('#mwho').value;
+    if(!r||SPOUSE.test(r)||KIN[r]||[...FAM,'忽略','族群','簡介','欄位'].includes(r))return ferr('請輸入互動名稱（親屬稱謂請用上方選單）。');
+    if(family.some(x=>x.rel===r&&x.a===kin&&x.b===n))return ferr('這筆互動已經有了。');
+    const item={id:uid(),a:kin,b:n,rel:r,dir:ONE_WAY_MOOD.test(r)?'one':'both'};
+    if(!await saveProfile()||!await save('family',item))return ferr('儲存失敗。');
+    fam();return render();
+  }
   if(t.id==='oadd'){
     let r=$('#ocustom').value.trim()||$('#otype').value,n=$('#fname').value.trim();
     if(SPOUSE.test(r))r='配偶';
@@ -1661,7 +1736,7 @@ document.addEventListener('focusin',showSigns);
 document.addEventListener('input',showSigns);
 document.addEventListener('change',e=>{const t=e.target;if(t.dataset.etype===undefined)return;t.closest('[data-rform]').querySelectorAll('[data-ename],[data-edir]').forEach(x=>x.hidden=!!t.value);t.closest('[data-rform]').querySelectorAll('[data-estatus]').forEach(x=>x.hidden=x.dataset.estatus!==t.value);t.closest('[data-rform]').querySelector('[data-esince]').hidden=t.value!=='夫妻'});
 document.addEventListener('keydown',e=>{
-  if(e.key==='Enter'&&!e.isComposing&&['fname','ocustom'].includes(e.target.id)){e.preventDefault();return $('[data-add]').click()}
+  if(e.key==='Enter'&&!e.isComposing&&['fname','ocustom'].includes(e.target.id)){e.preventDefault();return e.target.closest('.addrel')?.querySelector('[data-add]').click()}
   if(e.target.id==='q'&&e.key==='Enter'){q=e.target.value;render()}
   const c=e.target.closest('g[data-county]');if(c&&e.key==='Enter'){county=c.dataset.county;return render()}
   const g=e.target.closest('g[data-who],g[data-kin]');if(g&&e.key==='Enter'){openFam(g.dataset.who||g.dataset.kin)}
