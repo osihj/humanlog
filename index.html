@@ -438,6 +438,15 @@ svg.gl{display:inline-block;width:40px;height:12px;margin:0 6px 0 0;vertical-ali
 .who .ctabs button[aria-selected=true]{border-color:var(--green);border-bottom:2px solid #fff;background:#fff;color:var(--indigo)}
 /* 儲存按鈕：紅色 */
 #psave,#csave,#gsave,#esave,#bsave,#ok,#keep,[data-rsave]{background:#d94a3d;border-color:#d94a3d;color:#fff}
+/* 人物資料卡 */
+.who .whohead #pedit{margin:6px 0 0;min-height:30px;padding:2px 14px;font-size:.8rem;border:1px solid var(--green);border-radius:99px;background:#fff;color:var(--indigo)}
+.who .info{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;width:100%;margin:0;padding:0;background:var(--line);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.who .info>div{background:#fff;border:0;padding:10px 14px}
+.who .info>div.wide,.who .info>div:last-child:nth-child(odd){grid-column:1/-1}
+.who .info dt{font-size:.75rem;color:var(--dim)}
+.who .info dd{margin:2px 0 0;font-size:1rem;font-weight:700;white-space:normal;overflow-wrap:anywhere}
+.who .info dd.none{font-weight:400;color:var(--dim)}
+.who .cpane p.note{padding:10px 14px;background:var(--soft);border-radius:14px;line-height:1.7}
 </style>
 </head>
 <body>
@@ -1039,15 +1048,14 @@ function infoCard(n,rels,saved){
   if(est)delete auto.星座;
   const val=f=>i?.fields?.[f]||auto[f],sex=val('性別'),age=!i?.fields?.['歿年']&&ageOf(i?.fields?.['出生年月日']),sx=[val('生肖'),val('星座')].filter(Boolean).join('／');
   const dl=[['出生年月日',rocText(val('出生年月日'))+(est?'（推估）':'')],['生肖',val('生肖')],['星座',val('星座')]].map(([f,v])=>`<div><dt>${f}</dt><dd>${esc(v||'—')}</dd></div>`).join('');
-  // 排行固定排第一，沒填也顯示「—」
-  const tag=(f,v)=>`<span class="tg"><small>${esc(label(f))}</small>${esc(v)}</span>`;
-  const info=tag('排行',val('排行')||'—')+fieldNames().filter(f=>!['出生年月日','生肖','星座','性別','排行'].includes(f)&&val(f)).map(f=>tag(f,val(f))).join('')+(i?.text?`<p class="pre">${esc(i.text)}</p>`:'');
+  // 排行固定排第一，沒填顯示「未填」；長內容獨占一列
+  const cell=(f,v)=>`<div class="${String(v||'').length>10?'wide':''}"><dt>${esc(label(f))}</dt><dd class="${v?'':'none'}">${esc(v||'未填')}</dd></div>`;
+  const info=`<dl class="info">${cell('排行',val('排行'))}${fieldNames().filter(f=>!['出生年月日','生肖','星座','性別','排行'].includes(f)&&val(f)).map(f=>cell(f,val(f))).join('')}</dl>`+(i?.text?`<p class="pre note">${esc(i.text)}</p>`:'');
   const items=relItems(n),rows=items.map(({o,t,to})=>{const c=relColor(t),ar=to.length>1?'↔':to[0]===o?'→':to[0]===n?'←':'－';return `<button class="ritem" data-who="${esc(o)}"><i style="background:${c}"></i><b>${esc(t)}</b><small>${ar} ${esc(o)}</small><span>${CATS[c]||'其他'}</span></button>`}).join('');
   const tabs=[['個人資料',info],['關係',rows]];
-  return `<section class="who"><div class="whohead"><div><strong>${esc(n)}</strong>${i?.fields?.['暱稱']?`<span class="nick">${esc(i.fields['暱稱'])}</span>`:''}</div><span class="badges">${age?`<span class="age"><b>${age}</b> 歲</span>`:''}${sex?`<span class="lv">${sex==='女'?'♀':'♂'} ${esc(sex)}</span>`:''}</span></div>
+  return `<section class="who"><div class="whohead"><div><strong>${esc(n)}</strong>${i?.fields?.['暱稱']?`<span class="nick">${esc(i.fields['暱稱'])}</span>`:''}<br><button id="pedit">${saved?'✎ 編輯資料':'＋ 建立人物資料'}</button></div><span class="badges">${age?`<span class="age"><b>${age}</b> 歲</span>`:''}${sex?`<span class="lv">${sex==='女'?'♀':'♂'} ${esc(sex)}</span>`:''}</span></div>
   <dl>${dl}</dl><div class="pcb"><div class="ctabs" role="tablist">${tabs.map(([k])=>`<button role="tab" data-ctab="${k}" aria-selected="${k===cardTab}">${k}${k==='關係'?`（${items.length}）`:''}</button>`).join('')}</div>
-  ${tabs.map(([k,h])=>`<div class="cpane" data-pane="${k}" ${k===cardTab?'':'hidden'}>${h||'<small>尚無紀錄</small>'}</div>`).join('')}${rels}
-  <button id="pedit">${saved?'編輯資料':'＋建立人物資料'}</button></div></section>`;
+  ${tabs.map(([k,h])=>`<div class="cpane" data-pane="${k}" ${k===cardTab?'':'hidden'}>${h||'<small>尚無紀錄</small>'}</div>`).join('')}${rels}</div></section>`;
 }
 const profile=n=>family.find(r=>r.rel==='簡介'&&r.a===n);
 async function saveProfile(){
@@ -1348,6 +1356,17 @@ document.addEventListener('click',e=>{
 const TOP=['出生年月日','生肖','星座','性別','排行'];
 const rankOpts=(v='',sex='')=>{const l=[...(sex!=='女'?['長男','次男','三男','四男','五男','六男','七男','八男','獨子']:[]),...(sex!=='男'?['長女','次女','三女','四女','五女','六女','七女','八女','獨生女']:[])];
   return ['',...l,...(v&&!l.includes(v)?[v]:[])].map(o=>`<option value="${esc(o)}" ${o===v?'selected':''}>${o?(l.includes(o)?o:'原：'+esc(o)):'未填'}</option>`).join('')};
+// 排行只保留選單內的值，舊資料（如 1、2）在讀到時清掉
+const RANKS=new Set([...rankOpts().matchAll(/value="([^"]+)"/g)].map(m=>m[1]));
+const cleaned=new Set();
+function dropOldRank(r){
+  const v=r.rel==='簡介'&&r.fields?.['排行'];
+  if(!v||RANKS.has(v))return r;
+  const fields={...r.fields};delete fields['排行'];
+  const next={...r,fields};
+  if(!cleaned.has(r.id)){cleaned.add(r.id);db.doc('family/'+r.id).set(next).catch(()=>say('舊排行資料清除失敗。'))}
+  return next;
+}
 const rankPick=(v,sex)=>`<label>排行<select data-f="排行">${rankOpts(v,sex)}</select></label>`;
 document.addEventListener('change',e=>{if(e.target.dataset?.f==='性別'){const r=document.querySelector('select[data-f="排行"]');if(r)r.innerHTML=rankOpts(r.value,e.target.value)}});
 const sexPick=(v='')=>`<div class="sexpick"><span>性別</span><input type="hidden" data-f="性別" value="${esc(v)}"><div>${['男','女'].map(o=>`<button type="button" data-sex="${o}" aria-pressed="${o===v}">${o}</button>`).join('')}</div></div>`;
@@ -1755,7 +1774,7 @@ function demo(){
     if(!user)return;
     render();
     const watch=(col,set)=>stops.push(db.collection(col).onSnapshot(s=>{set(s.docs.map(x=>x.data()));if(!draft&&!editBio&&!document.activeElement?.matches('#note,#q,#rq,#side input,#side select'))render()},e=>say(e.code==='permission-denied'?'這個帳號沒有權限，請檢查 Firestore 規則裡的信箱。':'讀取資料失敗，請重新整理。')));
-    watch('family',a=>family=a.map(x=>SPOUSE.test(x.rel)?{...x,rel:'配偶'}:x));watch('events',a=>events=a);watch('notes',a=>notes=a);
+    watch('family',a=>family=a.map(dropOldRank).map(x=>SPOUSE.test(x.rel)?{...x,rel:'配偶'}:x));watch('events',a=>events=a);watch('notes',a=>notes=a);
   });
 })();
 </script>
