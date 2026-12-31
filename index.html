@@ -468,8 +468,48 @@ function addPane(){
   <label>單一姓名<input id="pname"></label><p><button class="main" id="padd">建立人物</button></p>
   <h2>大量匯入名單</h2><label>貼上名單（可含分類標題，如「公司：小玉、阿福」）<textarea id="bulk" rows="5"></textarea></label><p><button class="main" id="bai">整理名單</button></p>
   <div id="bbox" hidden><label>請核對（每行：姓名｜族群，族群可留空）<textarea id="bprev" rows="8"></textarea></label><p><button class="main" id="bsave">確認新增</button></p></div>
+  <h2>匯入姓名與年齡</h2>
+  <label>每行一人：姓名 年齡（可直接從 Excel 複製貼上）<textarea id="agelist" rows="8" placeholder="王大明 35.5"></textarea></label>
+  <label>這些年齡是哪一天算的<input id="agebase" type="date" value="${today()}"></label>
+  <p><button class="main" id="aprev">推算生日</button></p>
+  <div id="abox" hidden></div>
   <p id="ferr" role="status"></p>`;
 }
+// 由年齡（取到小數一位）反推生日：取該區間中點，誤差約正負 19 天
+const birthFrom=(age,base)=>new Date(new Date(base+'T12:00:00').getTime()-(age+.05)*31556952000).toLocaleDateString('sv');
+function ageRows(){
+  const base=$('#agebase').value,have=names(),rows=new Map(),bad=[];
+  for(const line of $('#agelist').value.split('\n')){
+    if(!line.trim())continue;
+    const m=line.normalize('NFKC').trim().match(/^(?:\d+(?:[.、)]\s*|\s+))?(\D+?)[\s,、|:]+(\d{1,3}(?:\.\d+)?)\s*歲?$/);
+    const n=m?.[1].trim(),age=+m?.[2];
+    if(!n||age>=130||/[、,，：:\-－—]/.test(n)){bad.push(line.trim());continue}
+    const old=profile(n)?.fields||{},keep=!!old['出生年月日']&&!old['生日推估'];
+    const like=have.includes(n)?[]:have.filter(x=>[...x].length>1&&(n.includes(x)||x.includes(n)));
+    rows.set(n,{n,age,birth:birthFrom(age,base),exists:have.includes(n),keep,like});
+  }
+  return {rows:[...rows.values()],bad};
+}
+function agePreview(){
+  if(!$('#agebase').value)return ferr('請選擇年齡的計算日期。');
+  const {rows,bad}=ageRows(),box=$('#abox');
+  if(!rows.length){box.hidden=true;return ferr('沒有讀到資料，請用「姓名 年齡」每行一人。')}
+  box.innerHTML=`<ul>${rows.map(r=>`<li><b>${esc(r.n)}</b> ${r.age} 歲：${r.keep?'已有生日 '+esc(rocText(profile(r.n).fields['出生年月日']))+'，保留不改':esc(rocText(r.birth))+'（推估），'+(r.exists?'已建立的人物':'新建立人物')}${r.like.length?`<br><small>系統已有相似名字：${esc(r.like.join('、'))}。若是同一人，請把上面的名字改成一樣，再按「推算生日」。</small>`:''}</li>`).join('')}</ul>
+  ${bad.length?`<p>看不懂、不會匯入：${esc(bad.join(' / '))}</p>`:''}<p><button class="main" id="asave">確認匯入</button></p>`;
+  box.hidden=false;ferr('請核對後按「確認匯入」。');
+}
+async function ageSave(t){
+  t.disabled=true;
+  let added=0,updated=0,kept=0;
+  for(const r of ageRows().rows){
+    if(r.keep){kept++;continue}
+    const p=profile(r.n);
+    if(!await save('family',{id:p?.id||uid(),a:r.n,b:'',rel:'簡介',text:p?.text||'',fields:{...p?.fields,'出生年月日':r.birth,'生日推估':'1','生肖':signs(r.birth).生肖||'','星座':''}})){t.disabled=false;return ferr('儲存中斷，請再按一次。')}
+    r.exists?updated++:added++;
+  }
+  $('#fam').close();render();say(`匯入完成：新建 ${added} 人、更新 ${updated} 人、保留原生日 ${kept} 人。`);
+}
+document.addEventListener('input',e=>{if(e.target.id==='agelist'||e.target.id==='agebase')$('#abox').hidden=true});
 async function bulkParse(t){
   const text=$('#bulk').value.trim();if(!text)return ferr('請先貼上名單。');
   let rows;
@@ -691,7 +731,7 @@ function signs(v){
   const z=[[120,'水瓶座'],[219,'雙魚座'],[321,'牡羊座'],[420,'金牛座'],[521,'雙子座'],[622,'巨蟹座'],[723,'獅子座'],[823,'處女座'],[923,'天秤座'],[1024,'天蠍座'],[1123,'射手座'],[1222,'摩羯座']].filter(x=>md>=x[0]).pop();
   return {生肖:y?'鼠牛虎兔龍蛇馬羊猴雞狗豬'[((y-4)%12+12)%12]:'',星座:z?z[1]:'摩羯座'};
 }
-const tipText=n=>{const i=profile(n);return [n,...fieldNames().filter(f=>i?.fields?.[f]).map(f=>f+'：'+(f==='出生年月日'?rocText(i.fields[f]):i.fields[f])),i?.text||''].filter(Boolean).join('\n')};
+const tipText=n=>{const i=profile(n);return [n,...fieldNames().filter(f=>i?.fields?.[f]).map(f=>f+'：'+(f==='出生年月日'?rocText(i.fields[f])+(i.fields['生日推估']?'（推估）':''):i.fields[f])),i?.text||''].filter(Boolean).join('\n')};
 const rocParts=v=>{const m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(v||'');if(!m)return ['','',''];const y=+m[1];return [y>=1912?y-1911:y-1912,+m[2],+m[3]]};
 const rocText=v=>{const [y,m,d]=rocParts(v);return y===''?v||'':(y<0?'民國前'+(-y):'民國'+y)+'年'+m+'月'+d+'日'};
 const rocInput=v=>`<div class="roc"><span>出生年月日（民國）</span><div>${['年','月','日'].map((u,i)=>`<input data-roc="${i}" inputmode="numeric" aria-label="民國出生${u}" placeholder="${u}" value="${rocParts(v)[i]}">`).join('')}</div><input type="hidden" data-f="出生年月日" value="${esc(v)}"></div>`;
@@ -701,9 +741,10 @@ function ageOf(v){
   return a>=0&&a<150?(Math.floor(a*10)/10).toFixed(1):'';
 }
 function infoCard(n,rels,saved){
-  const i=profile(n),auto=signs(i?.fields?.['出生年月日']);
+  const i=profile(n),auto=signs(i?.fields?.['出生年月日']),est=i?.fields?.['生日推估'];
+  if(est)delete auto.星座;
   const val=f=>i?.fields?.[f]||auto[f],sx=[val('生肖'),val('星座')].filter(Boolean).join('／');
-  const facts=[['出生年月日',rocText(val('出生年月日'))],['生肖／星座',sx],['出生地',val('出生地')],...fieldNames().filter(f=>!['出生年月日','生肖','星座','出生地','排行','性別'].includes(f)).map(f=>[f,val(f)])].filter(x=>x[1]).map(([f,v])=>`<div><dt>${esc(f)}</dt><dd>${esc(v)}</dd></div>`).join('');
+  const facts=[['出生年月日',rocText(val('出生年月日'))+(est?'（推估）':'')],['生肖／星座',sx],['出生地',val('出生地')],...fieldNames().filter(f=>!['出生年月日','生肖','星座','出生地','排行','性別'].includes(f)).map(f=>[f,val(f)])].filter(x=>x[1]).map(([f,v])=>`<div><dt>${esc(f)}</dt><dd>${esc(v)}</dd></div>`).join('');
   return `<section class="who"><header class="whohead"><span class="face" style="background:${MAIN}">${esc([...n].slice(-2).join(''))}</span><div><strong>${esc(n)}</strong>${i?.text?`<p class="pre">${esc(i.text)}</p>`:''}</div><span class="badges">${ageOf(i?.fields?.['出生年月日'])?`<span class="age"><b>${ageOf(i.fields['出生年月日'])}</b> 歲</span>`:''}${val('性別')?`<span class="lv">${val('性別')==='女'?'♀':'♂'} ${esc(val('性別'))}</span>`:''}</span></header>
   ${facts?`<dl>${facts}</dl>`:'<p><small>尚未建立人物資料。</small></p>'}${rels}
   <button id="pedit">${saved?'編輯資料':'＋建立人物資料'}</button></section>`;
@@ -712,6 +753,7 @@ const profile=n=>family.find(r=>r.rel==='簡介'&&r.a===n);
 async function saveProfile(){
   const fields={...profile(kin)?.fields};
   document.querySelectorAll('[data-f]').forEach(i=>fields[i.dataset.f]=i.value.trim());
+  if(fields['出生年月日']!==(profile(kin)?.fields?.['出生年月日']||''))delete fields['生日推估'];
   return save('family',{id:profile(kin)?.id||uid(),a:kin,b:'',rel:'簡介',text:$('#pnote')?.value??profile(kin)?.text??'',fields});
 }
 function tree(p){
@@ -900,7 +942,7 @@ function profilePanel(){
     const saved=!!(info?.text||Object.values(info?.fields||{}).some(Boolean));
     const bio=editBio===kin?`<div class="box"><div class="row"><input id="newname" value="${esc(kin)}" aria-label="人物姓名"><button id="prename">改名</button></div>
     <label><input type="checkbox" id="intext" style="width:auto"> 事件內文的舊名字一起換</label>
-    <div class="form">${fieldNames().map(f=>(f==='出生地'?'<div id="signbox" class="seg" hidden></div>':'')+(f==='出生年月日'?rocInput(info?.fields?.[f]):`<label>${esc(f)}${f==='性別'?`<select data-f="性別">${['','女','男'].map(o=>`<option value="${o}" ${info?.fields?.['性別']===o?'selected':''}>${o||'未指定'}</option>`).join('')}</select>`:`<input data-f="${esc(f)}" placeholder="${f==='出生地'?'如：新竹縣':f==='排行'?'1 為老大':''}" type="${f==='出生年月日'?'date':'text'}" value="${esc(info?.fields?.[f]||signs(info?.fields?.['出生年月日'])[f])}">`}</label>`)).join('')}</div>
+    <div class="form">${fieldNames().map(f=>(f==='出生地'?'<div id="signbox" class="seg" hidden></div>':'')+(f==='出生年月日'?rocInput(info?.fields?.[f]):`<label>${esc(f)}${f==='性別'?`<select data-f="性別">${['','女','男'].map(o=>`<option value="${o}" ${info?.fields?.['性別']===o?'selected':''}>${o||'未指定'}</option>`).join('')}</select>`:`<input data-f="${esc(f)}" placeholder="${f==='出生地'?'如：新竹縣':f==='排行'?'1 為老大':''}" type="${f==='出生年月日'?'date':'text'}" value="${esc(info?.fields?.[f]||(f==='星座'&&info?.fields?.['生日推估']?'':signs(info?.fields?.['出生年月日'])[f]))}">`}</label>`)).join('')}</div>
     <label>補充（身分、來歷）<textarea id="pnote" rows="3">${esc(info?info.text:'')}</textarea></label>${mine.length?relList(mine):''}<p><button class="main" id="psave">儲存資料</button> <button id="pcancel">取消</button></p></div>`
       :infoCard(kin,'',saved);
     const quick=$('#side #quick'),openQuick=quick?.dataset.who===kin&&quick.open;
@@ -917,6 +959,8 @@ async function famClick(t){
   const d=t.dataset;
   if(d.kin)return openFam(d.kin);
   if(t.id==='close'){editBio='';return $('#fam').close()}
+  if(t.id==='aprev')return agePreview();
+  if(t.id==='asave')return ageSave(t);
   if(t.id==='pedit'){editBio=kin;return fam()}
   if(t.id==='pcancel'){editBio='';return fam()}
   if(d.sign){document.querySelector(`[data-f="${d.sign}"]`).value=d.v;$('#signbox').hidden=true;return}
