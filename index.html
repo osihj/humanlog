@@ -390,6 +390,21 @@ main.wide{max-width:1900px}
 .hist{display:flex;justify-content:flex-end;gap:6px;margin-bottom:6px}
 .hist button{min-height:34px;padding:2px 14px}
 .hist button:disabled{opacity:.4;cursor:default}
+.sexpick>span{display:block;margin-top:10px;color:var(--dim);font-size:.9rem}
+.sexpick div{display:flex;gap:6px}
+.sexpick button{flex:1}
+.sexpick button[aria-pressed=true],.ctabs button[aria-pressed=true]{background:#319c57;border-color:#319c57;color:#fff}
+.ctabs{display:flex;gap:6px;margin:8px 0}
+.ctabs button{flex:1;min-height:34px;padding:2px 6px;font-size:.85rem;border-radius:99px}
+.cpane{margin-bottom:8px}
+.cpane:not([hidden]){display:flex;flex-wrap:wrap;gap:6px}
+.cpane .ritem,.cpane p{width:100%;margin:0}
+.tg{background:var(--soft);border:1px solid var(--line);border-radius:99px;padding:2px 12px;font-size:.9rem;font-weight:700}
+.tg small{margin-right:6px;font-weight:400}
+.genopick{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0;width:100%}
+.genopick button{min-height:34px;padding:2px 10px;font-size:.85rem}
+.genopick button[aria-pressed=true]{border:2px solid #319c57;background:var(--soft)}
+svg.gl{display:inline-block;width:40px;height:12px;margin:0 6px 0 0;vertical-align:middle;background:#fff;border:0;border-radius:4px}
 </style>
 </head>
 <body>
@@ -968,14 +983,33 @@ function relItems(n){
   sorted().forEach(e=>list(e.links).forEach(l=>{const o=l.a===n?l.b:l.a;if(l.type&&!Object.values(m).some(x=>x.o===o&&x.t===l.type))add(l.a,l.b,l.type,l.dir,'事件')}));
   return Object.values(m);
 }
+let cardTab='個人資訊';
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-ctab],[data-sex],[data-geno]');if(!t)return;
+  e.preventDefault();e.stopPropagation();
+  const press=(box,el)=>box.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b===el));
+  if(t.dataset.ctab){cardTab=t.dataset.ctab;press(t.parentElement,t);t.closest('.pcb').querySelectorAll('[data-pane]').forEach(x=>x.hidden=x.dataset.pane!==cardTab);return}
+  if(t.dataset.sex){
+    const box=t.closest('.sexpick'),i=box.querySelector('input'),off=i.value===t.dataset.sex;
+    i.value=off?'':t.dataset.sex;press(box,off?null:t);i.dispatchEvent(new Event('change',{bubbles:true}));return;
+  }
+  const form=t.closest('[data-rform],[data-erow]'),type=form.querySelector('[data-etype]');
+  if(type&&type.value){type.value='';type.dispatchEvent(new Event('change',{bubbles:true}))}
+  form.querySelector('[data-ename]').value=t.dataset.geno;press(t.parentElement,t);
+},true);
 function infoCard(n,rels,saved){
   const i=profile(n),auto=signs(i?.fields?.['出生年月日']),est=i?.fields?.['生日推估'];
   if(est)delete auto.星座;
   const val=f=>i?.fields?.[f]||auto[f],sex=val('性別'),age=!i?.fields?.['歿年']&&ageOf(i?.fields?.['出生年月日']),sx=[val('生肖'),val('星座')].filter(Boolean).join('／');
-  const facts=[['出生年月日',rocText(val('出生年月日'))+(est?'（推估）':'')],['生肖／星座',sx],['出生地',val('出生地')],...fieldNames().filter(f=>!['出生年月日','生肖','星座','出生地','排行','性別'].includes(f)).map(f=>[f,val(f)])].filter(x=>x[1]).map(([f,v])=>`<div><dt>${esc(f)}</dt><dd>${esc(v)}</dd></div>`).join('');
-  const items=relItems(n).map(({o,t,to})=>{const c=relColor(t),ar=to.length>1?'↔':to[0]===o?'→':to[0]===n?'←':'－';return `<button class="ritem" data-who="${esc(o)}"><i style="background:${c}"></i><b>${esc(t)}</b><small>${ar} ${esc(o)}</small><span>${CATS[c]||'其他'}</span></button>`}).join('');
-  return `<section class="who"><div class="whohead"><span class="face" style="background:${MAIN}">${esc([...n].slice(-2).join(''))}</span><div><strong>${esc(n)}</strong>${i?.text?`<p class="pre">${esc(i.text)}</p>`:''}</div><span class="badges">${age?`<span class="age"><b>${age}</b> 歲</span>`:''}${sex?`<span class="lv">${sex==='女'?'♀':'♂'} ${esc(sex)}</span>`:''}</span></div>
-  ${facts?`<dl>${facts}</dl>`:'<p><small>尚未建立人物資料。</small></p>'}${rels}<div class="pcb"><h4>相關關係（${relItems(n).length}）</h4>${items||'<p><small>目前尚無關係紀錄。</small></p>'}
+  const dl=[['出生年月日',rocText(val('出生年月日'))+(est?'（推估）':'')],['生肖',val('生肖')],['星座',val('星座')]].map(([f,v])=>`<div><dt>${f}</dt><dd>${esc(v||'—')}</dd></div>`).join('');
+  const BACK=['出生地','現居地','職業','學歷','族群背景','宗教','遷徙經歷'];
+  const tags=l=>l.filter(f=>val(f)).map(f=>`<span class="tg"><small>${esc(f)}</small>${esc(val(f))}</span>`).join('');
+  const mine=tags(fieldNames().filter(f=>!['出生年月日','生肖','星座','性別',...BACK].includes(f))),back=tags(BACK)+(i?.text?`<p class="pre">${esc(i.text)}</p>`:'');
+  const items=relItems(n),rows=items.map(({o,t,to})=>{const c=relColor(t),ar=to.length>1?'↔':to[0]===o?'→':to[0]===n?'←':'－';return `<button class="ritem" data-who="${esc(o)}"><i style="background:${c}"></i><b>${esc(t)}</b><small>${ar} ${esc(o)}</small><span>${CATS[c]||'其他'}</span></button>`}).join('');
+  const tabs=[['個人資訊',mine],['背景',back],['關係',rows]];
+  return `<section class="who"><div class="whohead"><div><strong>${esc(n)}</strong></div><span class="badges">${age?`<span class="age"><b>${age}</b> 歲</span>`:''}${sex?`<span class="lv">${sex==='女'?'♀':'♂'} ${esc(sex)}</span>`:''}</span></div>
+  <dl>${dl}</dl><div class="pcb"><div class="ctabs">${tabs.map(([k])=>`<button data-ctab="${k}" aria-pressed="${k===cardTab}">${k}${k==='關係'?`（${items.length}）`:''}</button>`).join('')}</div>
+  ${tabs.map(([k,h])=>`<div class="cpane" data-pane="${k}" ${k===cardTab?'':'hidden'}>${h||'<small>尚無紀錄</small>'}</div>`).join('')}${rels}
   <button id="pedit">${saved?'編輯資料':'＋建立人物資料'}</button></div></section>`;
 }
 const profile=n=>family.find(r=>r.rel==='簡介'&&r.a===n);
@@ -1154,9 +1188,9 @@ let lastRel='母親';
 const isFam=v=>['母親','父親','子女','配偶','手足'].includes(v);
 function addBox(opts){
   const custom=[...new Set(family.filter(r=>r.b&&!FAM.includes(r.rel)).map(r=>r.rel))];
-  const others=[...new Set(['朋友','同住','男友','女友','親密','疏離','敵意','照顧','截斷',...custom])];
+  const others=[...new Set(['朋友','同住','男友','女友','親密','融合','愛恨','敵意','疏離','截斷','修復','照顧',...custom])];
   if(lastRel&&!isFam(lastRel)&&!others.includes(lastRel))lastRel='母親';
-  const chip=(v,l=v)=>`<button data-rel="${esc(v)}" aria-pressed="${v===lastRel}">${esc(l)}</button>`;
+  const chip=(v,l=v)=>`<button data-rel="${esc(v)}" aria-pressed="${v===lastRel}">${GENO.includes(v)?genoLine(v):''}${esc(l)}</button>`;
   return `<div class="box"><div class="seg">${['母親','父親'].map(v=>chip(v)).join('')}${chip('配偶','夫妻')}${chip('子女')}${chip('手足')}<i></i>${others.map(v=>chip(v)).join('')}${chip('','自訂')}</div>
   <input type="hidden" id="frel" value="${esc(lastRel)}"><input type="hidden" id="otype" value="${esc(lastRel)}">
   <div class="row"><input id="ocustom" placeholder="關係名稱，如：同事" aria-label="自訂關係名稱" ${lastRel===''?'':'hidden'}><input id="fname" list="people" placeholder="輸入姓名，按 Enter 加入" aria-label="姓名" autocomplete="off"><datalist id="people">${opts}</datalist><button class="main" id="${isFam(lastRel)?'fadd':'oadd'}" data-add>加入</button></div></div>`;
@@ -1176,7 +1210,7 @@ function relList(mine){
     const extraSel=Object.entries(STATUS).map(([k,v])=>`<select data-estatus="${k}" aria-label="狀態" ${k===type?'':'hidden'}>${v.map(x=>`<option value="${x}" ${x===(r.status||'')?'selected':''}>${x||(k==='夫妻'?'婚姻中':k==='手足'?'一般手足':'親生')}</option>`).join('')}</select>`).join('')+`<input data-esince inputmode="numeric" placeholder="結婚年（民國）" aria-label="結婚年" value="${esc(r.since||'')}" ${type==='夫妻'?'':'hidden'}>`;
     return {chip:`<span class="chip"><button data-redit="${r.id}" style="${plain}" aria-label="修改與${esc(o)}的關係">${esc(label)} ✎</button><button data-unlink="${r.id}" aria-label="移除與${esc(o)}的關係" style="${plain}">✕</button></span>`,
     form:`<div class="box" data-rform="${r.id}" hidden><b>修改與 ${esc(o)} 的關係</b>
-    <div class="row"><select data-etype aria-label="關係類型">${pick(types.map(v=>[v,v||'其他關係']),type)}</select>${extraSel}<input data-ename placeholder="關係名稱" aria-label="關係名稱" value="${esc(fm?'':r.rel)}" ${type?'hidden':''}><select data-edir aria-label="方向" ${type?'hidden':''}>${pick([['both',kin+' ↔ '+o],['out',kin+' → '+o],['in',o+' → '+kin]],fm?'both':dir)}</select></div>
+    <div class="row"><select data-etype aria-label="關係類型">${pick(types.map(v=>[v,v||'其他關係']),type)}</select>${extraSel}<input data-ename placeholder="關係名稱" aria-label="關係名稱" value="${esc(fm?'':r.rel)}" ${type?'hidden':''}>${genoPick(r.rel)}<select data-edir aria-label="方向" ${type?'hidden':''}>${pick([['both',kin+' ↔ '+o],['out',kin+' → '+o],['in',o+' → '+kin]],fm?'both':dir)}</select></div>
     ${fromEvent?'<p><small>事件裡也記了兩人的關係：箭頭以這裡儲存的方向為準，事件的關係名稱仍會顯示。</small></p>':''}
     <div class="row"><button class="main" data-rsave="${r.id}">儲存修改</button><button data-redit="${r.id}">取消</button></div></div>`};
   });
@@ -1218,7 +1252,7 @@ function edgePane(){
   const row=r=>{
     const a=r?r.a:x,b=r?r.b:y,fixed=r&&(FAM.includes(r.rel)||chain(r.rel)),to=r?arrowTo(r.rel,a,b,r.dir):[b],dir=to.length===2?'both':to[0]===a?'ba':'ab';
     return `<div class="box" data-erow="${r?r.id:''}" data-a="${esc(a)}" data-b="${esc(b)}">
-    <label>${r?'關係名稱':'新增一筆關係'}<input data-ename value="${esc(r?(r.rel==='配偶'?'夫妻':r.rel):'')}" ${fixed?'disabled':''} placeholder="如：利用、單戀、男友"></label>
+    <label>${r?'關係名稱':'新增一筆關係'}<input data-ename value="${esc(r?(r.rel==='配偶'?'夫妻':r.rel):'')}" ${fixed?'disabled':''} placeholder="如：利用、單戀、男友"></label>${fixed?'':genoPick(r?.rel)}
     ${fixed?'<p><small>家人與帶領關係的名稱，請在人物資料或稱謂分配裡修改。</small></p>':`<label>方向<select data-edir>${opt([['ab',a+' → '+b],['ba',b+' → '+a],['both','雙方互相']],dir)}</select></label>
     <label>${esc(a)} 是 ${esc(b)} 的（雙方關係才需要，如：女友）<input data-eback value="${esc(r?.back||(r&&DATING.test(r.rel)?backName(r):''))}"></label>`}
     <label>記號<select data-emark>${opt([['','無'],['？','？ 存疑'],['！','！ 重要／複雜'],['？！','？！']],r?.mark||'')}</select></label>
@@ -1245,13 +1279,20 @@ async function edgeSave(t){
 }
 document.addEventListener('click',e=>{const hit=e.target.closest?.('[data-edge]');if(!hit)return;e.stopImmediatePropagation();edge=hit.dataset.edge.split('|');pane='edge';fam()},true);
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.closest?.('g[data-edge]'))e.target.dispatchEvent(new MouseEvent('click',{bubbles:true}))});
+const LISTS={'學歷':['國小','國中','高中職','專科','大學','碩士','博士'],'宗教':['佛教','道教','民間信仰','一貫道','天主教','基督教','伊斯蘭教','無','其他']};
+const listPick=(f,v='')=>`<label>${f}<select data-f="${f}">${['',...LISTS[f],...(v&&!LISTS[f].includes(v)?[v]:[])].map(o=>`<option value="${esc(o)}" ${o===v?'selected':''}>${esc(o)||'未填'}</option>`).join('')}</select></label>`;
+const sexPick=(v='')=>`<div class="sexpick"><span>性別</span><input type="hidden" data-f="性別" value="${esc(v)}"><div>${['男','女'].map(o=>`<button type="button" data-sex="${o}" aria-pressed="${o===v}">${o}</button>`).join('')}</div></div>`;
+// 圖例上的關係線型，建立與修改關係時可直接選
+const GENO=['親密','融合','愛恨','敵意','疏離','截斷','修復','男友','女友'];
+const genoLine=t=>`<svg class="gl" viewBox="0 0 56 16" aria-hidden="true">${relLine([[2,8],[54,8]],t,relColor(t))}</svg>`;
+const genoPick=v=>`<div class="genopick" role="group" aria-label="關係線型">${GENO.map(t=>`<button type="button" data-geno="${t}" aria-pressed="${t===v}">${genoLine(t)}${t}</button>`).join('')}</div>`;
 function profilePanel(){
     const opts=names().map(n=>`<option value="${esc(n)}">`).join('');
     const info=family.find(r=>r.rel==='簡介'&&r.a===kin),mine=family.filter(r=>r.b&&(r.a===kin||r.b===kin));
     const saved=!!(info?.text||Object.values(info?.fields||{}).some(Boolean));
     const bio=editBio===kin?`<div class="box"><div class="row"><input id="newname" value="${esc(kin)}" aria-label="人物姓名"><button id="prename">改名</button></div>
     <label><input type="checkbox" id="intext" style="width:auto"> 事件內文的舊名字一起換</label>
-    <div class="form">${fieldNames().map(f=>(f==='出生地'?'<div id="signbox" class="seg" hidden></div>':'')+(f==='出生年月日'?rocInput(info?.fields?.[f]):`<label>${esc(f)}${f==='性別'?`<select data-f="性別">${['','女','男'].map(o=>`<option value="${o}" ${info?.fields?.['性別']===o?'selected':''}>${o||'未指定'}</option>`).join('')}</select>`:`<input data-f="${esc(f)}" placeholder="${f==='歿年'?'民國年，健在請留空':f==='出生地'?'如：新竹縣':f==='排行'?'1 為老大':''}" type="${f==='出生年月日'?'date':'text'}" value="${esc(info?.fields?.[f]||(f==='星座'&&info?.fields?.['生日推估']?'':signs(info?.fields?.['出生年月日'])[f]))}">`}</label>`)).join('')}</div>
+    <div class="form">${fieldNames().map(f=>(f==='出生地'?'<div id="signbox" class="seg" hidden></div>':'')+(f==='出生年月日'?rocInput(info?.fields?.[f]):f==='性別'?sexPick(info?.fields?.[f]):LISTS[f]?listPick(f,info?.fields?.[f]):`<label>${esc(f)}${f==='性別'?`<select data-f="性別">${['','女','男'].map(o=>`<option value="${o}" ${info?.fields?.['性別']===o?'selected':''}>${o||'未指定'}</option>`).join('')}</select>`:`<input data-f="${esc(f)}" placeholder="${f==='歿年'?'民國年，健在請留空':f==='出生地'?'如：新竹縣':f==='排行'?'1 為老大':''}" type="${f==='出生年月日'?'date':'text'}" value="${esc(info?.fields?.[f]||(f==='星座'&&info?.fields?.['生日推估']?'':signs(info?.fields?.['出生年月日'])[f]))}">`}</label>`)).join('')}</div>
     <label>補充（身分、來歷）<textarea id="pnote" rows="3">${esc(info?info.text:'')}</textarea></label>${mine.length?relList(mine):''}<p><button class="main" id="psave">儲存資料</button> <button id="pcancel">取消</button></p></div>`
       :infoCard(kin,'',saved);
     const quick=$('#side #quick'),openQuick=quick?.dataset.who===kin&&quick.open;
