@@ -297,6 +297,25 @@ main.wide{max-width:1480px}
 .oc li{position:relative;padding:6px 0 0 18px}
 .oc li::before{content:"";position:absolute;left:0;top:0;width:18px;height:26px;border-left:2px solid #b9a6cf;border-bottom:2px solid #b9a6cf;border-bottom-left-radius:8px}
 .oc li:not(:last-child)::after{content:"";position:absolute;left:0;top:0;bottom:0;border-left:2px solid #b9a6cf}
+/* 全角色圖鑑 */
+.stage.all>*{max-width:1180px}
+#gsvg.focus{animation:zoomin .35s ease-out}
+@keyframes zoomin{from{transform:scale(.9);opacity:0}}
+@media(prefers-reduced-motion:reduce){#gsvg.focus{animation:none}}
+.roster [hidden]{display:none!important}
+.rtools{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:10px}
+.rtools input{max-width:220px;margin:0}
+.rtools button{padding:3px 12px;border-radius:99px;background:#fff}
+.rtools button[aria-pressed=true]{background:var(--green);color:#fff}
+.roster h3{display:flex;align-items:center;gap:10px;margin:18px 0 8px;font-size:1.05rem}
+.roster h3::after{content:"";flex:1;height:2px;background:linear-gradient(90deg,#b7cfc0,transparent)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px}
+.cards button{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0;padding:12px 4px 8px;background:linear-gradient(180deg,color-mix(in srgb,var(--c) 22%,#fff) 0 46%,#fff 46%);border:1px solid #dbe5df;border-bottom:4px solid var(--c);border-radius:14px;color:var(--ink);transition:transform .15s,box-shadow .15s}
+.cards button:hover,.cards button:focus-visible{transform:translateY(-3px);box-shadow:0 8px 16px #1f3a2b26}
+.cards i{width:48px;height:48px;border-radius:50%;border:3px solid #fff;background:var(--c);color:#fff;display:grid;place-items:center;font-style:normal;font-weight:700;font-size:.85rem}
+.cards b{font-size:.95rem}
+.cards small{max-width:100%;min-height:1.3em;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:.72rem;color:#7e57a8}
+.cards em{position:absolute;top:4px;right:6px;font-style:normal;font-size:.68rem;color:var(--dim)}
 </style>
 </head>
 <body>
@@ -475,8 +494,40 @@ const arrowMark=l=>arrowTo(l.type,l.a,l.b,l.dir).length===1?'→':'↔';
 // 在人物資料裡手動指定過方向的關係，箭頭以它為準（不被事件蓋掉）
 const fixedTo=(a,b)=>{const m=family.filter(r=>r.dir&&[r.a,r.b].includes(a)&&[r.a,r.b].includes(b));return m.length?m.flatMap(r=>arrowTo(r.rel,r.a,r.b,r.dir)):null};
 const head=(x,y,ux,uy,c)=>{const X=x-ux*6,Y=y-uy*6;return `<path d="M${x} ${y}L${X-uy*3.2} ${Y+ux*3.2}L${X+uy*3.2} ${Y-ux*3.2}Z" fill="${c}"/>`};
+let rsec='',rq='';
+function roster(){
+  const ns=names(),left=new Set(ns),ties={};
+  family.forEach(r=>{if(!r.b)return;(ties[r.a]=ties[r.a]||new Set()).add(r.b);(ties[r.b]=ties[r.b]||new Set()).add(r.a)});
+  const sort=l=>l.sort((a,b)=>(ties[b]?.size||0)-(ties[a]?.size||0));
+  const secs=[];
+  groups().forEach(g=>{const m=g.members.filter(n=>left.has(n));m.forEach(n=>left.delete(n));if(m.length)secs.push([g.text,sort(m),g.titles||{}])});
+  const links=family.filter(r=>r.b&&FAM.includes(r.rel)),single=[];
+  [...left].forEach(n=>{
+    if(!left.has(n))return;
+    const clan=[n];left.delete(n);
+    for(const x of clan)links.forEach(r=>{const o=r.a===x?r.b:r.b===x?r.a:'';if(left.has(o)){left.delete(o);clan.push(o)}});
+    if(clan.length<2)return single.push(n);
+    const c={};clan.forEach(x=>c[[...x][0]]=(c[[...x][0]]||0)+1);
+    const top=Object.keys(c).sort((a,b)=>c[b]-c[a])[0];
+    secs.push([top+'姓家族・'+n,sort(clan),{}]);
+  });
+  if(single.length)secs.push(['其他人物',sort(single),{}]);
+  if(!secs.some(x=>x[0]===rsec))rsec='';
+  const chip=(k,l)=>`<button data-sec="${esc(k)}" aria-pressed="${rsec===k}">${esc(l)}</button>`;
+  const card=(n,titles)=>{const sub=titles[n]||(profile(n)?.text||'').split('\n')[0];return `<button data-who="${esc(n)}" data-card style="--c:${col(n)}">${ties[n]?`<em title="關係人數">◆${ties[n].size}</em>`:''}<i>${esc([...n].slice(-2).join(''))}</i><b>${esc(n)}</b><small>${esc(sub)}</small></button>`};
+  return `<div class="roster"><div class="rtools"><input id="rq" value="${esc(rq)}" placeholder="搜尋姓名或稱謂" aria-label="搜尋人物">${chip('','全部 '+ns.length)}${secs.map(([k,m])=>chip(k,k+' '+m.length)).join('')}</div>${secs.filter(x=>!rsec||x[0]===rsec).map(([k,m,t])=>`<section><h3>${esc(k)}<small>${m.length} 人</small></h3><div class="cards">${m.map(n=>card(n,t)).join('')}</div></section>`).join('')}</div>`;
+}
+function filterRoster(){
+  document.querySelectorAll('.roster section').forEach(sec=>{
+    let any=false;
+    sec.querySelectorAll('[data-card]').forEach(c=>{c.hidden=!c.textContent.includes(rq.trim());any=any||!c.hidden});
+    sec.hidden=!any;
+  });
+}
+document.addEventListener('input',e=>{if(e.target.id==='rq'){rq=e.target.value;filterRoster()}});
 function graph(){
   let ns=names(); if(!ns.length)return '<p>尚無人物。記下第一件事，關係圖就會長出來。</p>';
+  if(!grp&&!ns.includes(who))return roster();
   const rel={};
   family.forEach(r=>{if(!r.b)return;const k=[r.a,r.b].sort().join('|'),t=r.rel==='配偶'?'夫妻':r.rel;rel[k]={a:r.a,b:r.b,type:rel[k]?rel[k].type+'、'+t:t,to:[...(rel[k]?.to||[]),...arrowTo(t,r.a,r.b,r.dir)]}});
   sorted().forEach(e=>{
@@ -489,6 +540,11 @@ function graph(){
   if(g)ns=ns.filter(n=>g.members.includes(n));
   let edges=Object.values(rel).filter(e=>e.a!==e.b&&ns.includes(e.a)&&ns.includes(e.b));const P={},focus=ns.includes(who)?who:'';
   const legend=`<div class="legend">${[['#a86f12','家人'],['#2f8a5b','友好／戀情'],['#c0453a','對立'],['#7e57a8','上對下'],['#6f7d89','其他']].map(([c,l])=>`<span><i style="background:${c}"></i>${l}</span>`).join('')}<span>→ 單方</span><span>↔ 雙方</span></div>`;
+  if(focus){
+    const tie=n=>edges.filter(e=>(e.a===focus&&e.b===n)||(e.b===focus&&e.a===n)).map(e=>e.type).join('');
+    ns=[focus,...ns.filter(n=>n!==focus&&tie(n)).sort((a,b)=>tie(a).localeCompare(tie(b),'zh-Hant'))];
+    edges=edges.filter(e=>ns.includes(e.a)&&ns.includes(e.b));
+  }
   const role={};
   family.forEach(r=>{const c=r.b&&chain(r.rel);if(c&&ns.includes(r.a)&&ns.includes(r.b)){role[r.a]=c[0];role[r.b]=role[r.b]||c[1]}});
   const own={};
@@ -499,8 +555,11 @@ function graph(){
   let ring;
   {const seen=[],walk=n=>{if(seen.includes(n)||!ns.includes(n))return;seen.push(n);near(n).forEach(walk)};
     [...ns].sort((x,y)=>near(x).length-near(y).length).forEach(walk);ring=seen}
-  const R=Math.max(250,ring.length*105/6.283),S=2*(R+70),C=S/2;
-  ring.forEach((n,i)=>{const t=i/ring.length*6.283-1.571;P[n]={x:C+R*Math.cos(t),y:C+R*Math.sin(t)}});
+  const rings=[];
+  if(focus){for(let i=1,cap=12;i<ns.length;i+=cap,cap+=8)rings.push(ns.slice(i,i+cap))}else rings.push(ring);
+  const radius=rings.map((r,k)=>Math.max(focus?200+k*130:250,r.length*105/6.283)),R=Math.max(200,...radius),S=2*(R+80),C=S/2;
+  if(focus)P[focus]={x:C,y:C};
+  rings.forEach((r,k)=>r.forEach((n,i)=>{const t=i/r.length*6.283+(focus&&r.length<3?3.1416:-1.571)+k*.2;P[n]={x:C+radius[k]*Math.cos(t),y:C+radius[k]*Math.sin(t)}}));
   const main=e=>!focus||(!!e.type&&(e.a===focus||e.b===focus));
   const lit=new Set([focus,...edges.filter(main).flatMap(e=>[e.a,e.b])]);
   const lines=edges.map(e=>`<line x1="${P[e.a].x}" y1="${P[e.a].y}" x2="${P[e.b].x}" y2="${P[e.b].y}" stroke="${relColor(e.type)}" stroke-width="${focus&&main(e)?3:1.5}" opacity="${main(e)?.85:.12}"/>`).join('');
@@ -521,17 +580,13 @@ function graph(){
     return `<rect x="${b[0]}" y="${b[1]}" width="${w}" height="${h}" rx="8" fill="var(--card)" stroke="${c}"/>${rows.map((r,i)=>`<text x="${b[0]+w/2}" y="${b[1]+16+i*16}" text-anchor="middle" font-size="13" fill="var(--ink)">${esc(r)}</text>`).join('')}`}).join('');
   const nodes=Object.keys(P).map(n=>{const {x,y}=P[n];
     return `<g data-who="${esc(n)}" tabindex="0" aria-label="${esc(n)}" opacity="${!focus||lit.has(n)?1:.25}">${n===focus?`<circle cx="${x}" cy="${y}" r="36" fill="none" stroke="var(--sun)" stroke-width="7"/>`:''}<title>${esc(tipText(n))}</title><circle cx="${x}" cy="${y}" r="29" fill="var(--card)" stroke="${col(n)}" stroke-width="1.5"/><circle cx="${x}" cy="${y}" r="25" fill="${col(n)}"/><text x="${x}" y="${y+5.5}" text-anchor="middle" font-size="16" font-weight="700" fill="#fff">${esc([...n].slice(-2).join(''))}</text><text x="${x}" y="${y+46}" text-anchor="middle" font-size="14" font-weight="700" fill="var(--ink)" stroke="var(--card)" stroke-width="4" paint-order="stroke">${[...n].length>2?esc(n):''}</text>${role[n]?`<text x="${x}" y="${y+([...n].length>2?64:48)}" text-anchor="middle" font-size="13" font-weight="700" fill="#7e57a8" stroke="var(--card)" stroke-width="4" paint-order="stroke">${esc(role[n])}</text>`:''}</g>`}).join('');
-  return `<div style="overflow:auto"><svg id="gsvg" viewBox="0 0 ${S} ${S}" style="display:block;margin:auto;max-width:${Math.round(S)}px;min-width:${Math.round(Math.min(S*.85,520))}px">${lines}${arrows}${nodes}${labels}</svg></div>`+legend;
+  return `<div style="overflow:auto"><svg id="gsvg" class="${focus?'focus':''}" viewBox="0 ${focus?Math.min(...Object.values(P).map(q=>q.y))-70:0} ${S} ${focus?Math.max(...Object.values(P).map(q=>q.y))-Math.min(...Object.values(P).map(q=>q.y))+180:S}" style="display:block;margin:auto;max-width:${Math.round(S)}px;min-width:${Math.round(Math.min(S*.85,520))}px">${lines}${arrows}${nodes}${labels}</svg></div>`+legend;
 }
 
 let ptab='tree',big=false,zoom=0;
 const treeTools=()=>`<div class="tools"><span>${big?esc(who)+' 的樹狀圖':''}</span><button data-z="-1" aria-label="縮小">－</button><button data-z="0">適合寬度</button><button data-z="1" aria-label="放大">＋</button><button data-z="big">${big?'回關係圖':'放大檢視'}</button></div>`;
 const treeBox=()=>`${treeTools()}<div class="ptree">${tree(who)}</div>${treeNote(who)}`;
 function sidePanel(){
-  if(!who||!names().includes(who)){
-    const top=names().sort((a,b)=>count(b)-count(a)).slice(0,12);
-    return `<h2>重要角色</h2><p><small>點選圓圈或姓名，在這裡看人物資料。</small></p><div class="seg">${top.map(n=>`<button data-who="${esc(n)}">${esc(n)}</button>`).join('')}</div>`;
-  }
   kin=who;
   const mine=sorted().filter(e=>list(e.people).includes(who)||list(e.quotes).some(x=>x.who===who)||list(e.links).some(l=>l.a===who||l.b===who));
   const quotes=mine.flatMap(e=>list(e.quotes).filter(x=>x.who===who).map(x=>`<blockquote>「${esc(x.text)}」<br><small>${esc(e.date)}　${esc(e.title)}</small></blockquote>`));
@@ -780,7 +835,7 @@ function profilePanel(){
     ${hintBox()}`;
 }
 let editBio='';
-const openFam=n=>{if(!n){pane='add';return fam()}pane='';$('#fam').close();if(kin!==n)editBio='';kin=who=n;tab='graph';draft=null;render()};
+const openFam=n=>{if(!n){pane='add';return fam()}pane='';$('#fam').close();if(kin!==n)editBio='';kin=who=n;tab='graph';draft=null;render();if($('.split')?.getBoundingClientRect().top<0)$('.split').scrollIntoView()};
 const ferr=t=>{const x=$($('#fam').open?'#fam #ferr':'#side #ferr');if(x)x.textContent=t};
 async function famClick(t){
   const d=t.dataset;
@@ -939,12 +994,13 @@ function render(){
   else if(tab==='map')h=mapView();
   else{
     const sel=names().includes(who);if(!sel)big=false;
-    h=`<div class="split"><aside id="side" data-p="${esc(who)}">${sidePanel()}</aside><div id="split" role="separator" aria-orientation="vertical" aria-label="調整左欄寬度（左右方向鍵）" tabindex="0"></div><div class="stage">${groupBar()}${big?treeBox():graph()}</div></div>`;
+    h=sel?`<div class="split"><aside id="side" data-p="${esc(who)}">${sidePanel()}</aside><div id="split" role="separator" aria-orientation="vertical" aria-label="調整左欄寬度（左右方向鍵）" tabindex="0"></div><div class="stage">${groupBar()}${big?treeBox():graph()}</div></div>`:`<div class="stage all">${groupBar()}${graph()}</div>`;
   }
   const old=$('#side'),top=old?.dataset.p===who?old.scrollTop:0,note=old?.dataset.p===who?$('#side #ferr')?.textContent:'',focus=old?.contains(document.activeElement)?document.activeElement.id:'';
   $('main').classList.toggle('wide',!draft&&['graph','map','time'].includes(tab));
   $('#view').innerHTML=h;if(draft)refreshPeople();
   if($('#side')){$('#side').scrollTop=top;if(note)ferr(note);if(focus)$('#side #'+focus)?.focus();fitTree()}
+  filterRoster()
 }
 
 const SUR='陳林黃張李王吳劉蔡楊許鄭謝郭洪曾邱廖賴徐周葉蘇莊呂江何蕭羅高潘簡朱鍾彭游詹胡施沈余趙盧梁顏柯翁魏孫戴范宋鄧杜傅侯曹薛丁卓董唐藍蔣姚馮歐湯姜汪鄒尤龔韓阮袁';
@@ -1064,6 +1120,7 @@ document.addEventListener('click',async e=>{
   const t=e.target.closest('button,g[data-who],g[data-kin],g[data-county]');if(!t)return;const d=t.dataset;say('');
   if($('#side #ferr'))$('#side #ferr').textContent='';
   if(t.closest('#fam')||(t.closest('#side')&&!d.ptab&&!d.z&&!d.who&&!d.edit))return famClick(t);
+  if(d.sec!==undefined){rsec=d.sec;return render()}
   if(d.z){if(d.z==='big'){big=!big;zoom=0;if(big)ptab='tree';return render()}const k=+$('.ptree svg').dataset.k;zoom=+d.z?Math.min(2,Math.max(.4,k+d.z*.15)):0;return fitTree()}
   if(t.id==='addp')return openFam('');
   if(d.tab){tab=d.tab;draft=null;queue=[]}
@@ -1153,7 +1210,7 @@ function demo(){
     db=user?firestore:null;show(!!user);
     if(!user)return;
     render();
-    const watch=(col,set)=>stops.push(db.collection(col).onSnapshot(s=>{set(s.docs.map(x=>x.data()));if(!draft&&!editBio&&!document.activeElement?.matches('#note,#q,#side input,#side select'))render()},e=>say(e.code==='permission-denied'?'這個帳號沒有權限，請檢查 Firestore 規則裡的信箱。':'讀取資料失敗，請重新整理。')));
+    const watch=(col,set)=>stops.push(db.collection(col).onSnapshot(s=>{set(s.docs.map(x=>x.data()));if(!draft&&!editBio&&!document.activeElement?.matches('#note,#q,#rq,#side input,#side select'))render()},e=>say(e.code==='permission-denied'?'這個帳號沒有權限，請檢查 Firestore 規則裡的信箱。':'讀取資料失敗，請重新整理。')));
     watch('family',a=>family=a.map(x=>SPOUSE.test(x.rel)?{...x,rel:'配偶'}:x));watch('events',a=>events=a);watch('notes',a=>notes=a);
   });
 })();
