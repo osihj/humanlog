@@ -368,6 +368,25 @@ main.wide{max-width:1900px}
 @media(prefers-reduced-motion:reduce){.focus-ring{animation:none}}
 .gcanvas .legend button{display:inline-flex;align-items:center;min-height:34px;padding:3px 12px;border-radius:999px;background:transparent;border-color:transparent}
 .gcanvas .legend button[aria-pressed=true]{background:var(--soft);border-color:var(--indigo);font-weight:700}
+#gsvg g.dash path{stroke-dasharray:6 5}
+.pc{background:var(--card);border:1px solid var(--line);border-radius:20px;overflow:hidden;box-shadow:0 8px 24px #1f3a2b14}
+.pc header{display:flex;align-items:center;gap:14px;margin:0;padding:18px 20px;background:var(--soft);border-bottom:1px solid var(--line)}
+.pc header h2{margin:0!important;font-size:1.3rem!important}
+.pc header b{font-size:.85rem;color:var(--indigo)}
+.pc .av{width:58px;height:58px;flex:none;display:grid;place-items:center;border-radius:50%;border:3px solid #fff;background:#2f8f63;color:#fff;font-weight:700}
+.pc .av.sq{border-radius:16px}
+.pcb{padding:18px 20px}
+.pcb h4{margin:12px 0 6px;color:var(--dim)}
+.pcb h4:first-child{margin-top:0}
+.pc .ritem{display:flex;align-items:center;gap:10px;width:100%;margin:0 0 8px;text-align:left;border-radius:12px}
+.ritem i{width:10px;height:10px;border-radius:50%;flex:none}
+.ritem small{flex:1}
+.ritem span{font-size:.72rem;color:var(--dim);border:1px solid var(--line);border-radius:99px;padding:0 8px}
+.ptree{background:var(--card);border-radius:20px}
+.seg2{display:flex;width:fit-content;gap:4px;padding:4px;margin:0 auto 8px;background:var(--soft);border:1px solid var(--line);border-radius:99px}
+.seg2 button{border:0;background:none;border-radius:99px;font-weight:700;min-height:34px;padding:4px 18px}
+.seg2 button[aria-pressed=true]{background:#319c57;color:#fff}
+.gcanvas .legend{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:8px 12px;align-items:center}
 </style>
 </head>
 <body>
@@ -742,7 +761,7 @@ function graph(){
     if(org)return org;
   }
   let edges=Object.values(rel).filter(e=>e.a!==e.b&&ns.includes(e.a)&&ns.includes(e.b));const P={},focus=ns.includes(who)?who:'';
-  const legend=`<div class="legend">${[['#bd7f1c','家人'],['#27a06a','友好／戀情'],['#d94a3d','對立'],['#8b62bd','上對下'],['#6e828f','其他']].map(([c,l])=>`<button data-fc="${c}" aria-pressed="${gcat===c}"><i style="background:${c}"></i>${l}</button>`).join('')}<span>→ 單方</span><span>↔ 雙方</span></div>`;
+  const legend=`<div class="legend">${[['#bd7f1c','家人'],['#27a06a','友好／戀情'],['#d94a3d','對立'],['#8b62bd','上對下'],['#6e828f','其他']].map(([c,l])=>`<button data-fc="${c}" aria-pressed="${gcat===c}"><i style="background:${c}"></i>${l}</button>`).join('')}<span>→ 單方</span><span>↔ 雙方</span><span>┄ 推測／曖昧</span><span>○ 女　□ 男　▢ 未指定</span></div>`;
   if(focus){
     const tie=n=>edges.filter(e=>(e.a===focus&&e.b===n)||(e.b===focus&&e.a===n)).map(e=>e.type).join('');
     ns=[focus,...ns.filter(n=>n!==focus&&tie(n)).sort((a,b)=>tie(a).localeCompare(tie(b),'zh-Hant'))];
@@ -760,12 +779,12 @@ function graph(){
     [...ns].sort((x,y)=>near(x).length-near(y).length).forEach(walk);ring=seen}
   const rings=[];
   if(focus){for(let i=1,cap=12;i<ns.length;i+=cap,cap+=8)rings.push(ns.slice(i,i+cap))}else rings.push(ring);
-  const radius=rings.map((r,k)=>Math.max(focus?200+k*130:250,r.length*105/6.283)),R=Math.max(200,...radius),S=2*(R+80),C=S/2;
+  const radius=rings.map((r,k)=>Math.max(focus?220+k*140:260,r.length*105/6.283)),R=Math.max(200,...radius),S=2*(R+80),C=S/2;
   if(focus)P[focus]={x:C,y:C};
   rings.forEach((r,k)=>r.forEach((n,i)=>{const t=i/r.length*6.283+(focus&&r.length<3?3.1416:-1.571)+k*.2;P[n]={x:C+radius[k]*Math.cos(t),y:C+radius[k]*Math.sin(t)}}));
   const main=e=>!focus||(!!e.type&&(e.a===focus||e.b===focus));
   const lit=new Set([focus,...edges.filter(main).flatMap(e=>[e.a,e.b])]);
-  const boxes=Object.values(P).map(({x,y})=>[x-40,y-40,80,104]);
+  const boxes=Object.values(P).map(({x,y})=>[x-46,y-46,92,122]);
   const hits=b=>boxes.filter(o=>b[0]<o[0]+o[2]&&o[0]<b[0]+b[2]&&b[1]<o[1]+o[3]&&o[1]<b[1]+b[3]).length;
   // 每筆關係一條弧線，方向、名稱、記號各自獨立；點線或名稱可修改
   let lines='',arrows='';const tags=[];
@@ -773,11 +792,11 @@ function graph(){
     const A=P[e.a],B=P[e.b],L=Math.hypot(B.x-A.x,B.y-A.y)||1,px=-(B.y-A.y)/L,py=(B.x-A.x)/L,m=main(e),its=e.items.length?e.items:[{t:'',to:[]}];
     its.forEach((it,i)=>{
       const off=(i-(its.length-1)/2)*44,C={x:(A.x+B.x)/2+px*off*2,y:(A.y+B.y)/2+py*off*2},c=relColor(it.t),d0=`M${A.x} ${A.y}Q${C.x} ${C.y} ${B.x} ${B.y}`,key=esc(e.a+'|'+e.b);
-      lines+=`<g data-pair="${key}" data-c="${c}" opacity="${m?1:.15}">${relLine(curve(A,C,B),it.t,c,focus&&m?1.3:1)}</g>${m&&it.t?`<path data-pair="${key}" data-edge="${key}" d="${d0}" fill="none" stroke="transparent" stroke-width="18"/>`:''}`;
+      lines+=`<g class="${/曖昧|推測|疑|[?？]/.test(it.t)?'dash':''}" data-pair="${key}" data-c="${c}" opacity="${m?1:.15}">${relLine(curve(A,C,B),it.t,c,focus&&m?1.3:1)}</g>${m&&it.t?`<path data-pair="${key}" data-edge="${key}" d="${d0}" fill="none" stroke="transparent" stroke-width="18"/>`:''}`;
       [...new Set(it.to)].forEach(n=>{
         // 沿著曲線往外找離圓心 d 的位置，箭頭才會貼在線上
         const N=P[n],O=n===e.a?B:A,at=k=>({x:(1-k)**2*N.x+2*k*(1-k)*C.x+k*k*O.x,y:(1-k)**2*N.y+2*k*(1-k)*C.y+k*k*O.y});
-        const up=(C.y-N.y)/(Math.hypot(C.x-N.x,C.y-N.y)||1)>.75,d=up&&role[n]?64:n===focus?48:45;
+        const up=(C.y-N.y)/(Math.hypot(C.x-N.x,C.y-N.y)||1)>.75,d=up&&role[n]?78:n===focus?55:51;
         let k=0;while(k<.5&&Math.hypot(at(k).x-N.x,at(k).y-N.y)<d)k+=.005;
         const {x,y}=at(k),q=at(k+.06),l=Math.hypot(q.x-x,q.y-y)||1,ux=(q.x-x)/l,uy=(q.y-y)/l,X=x+ux*13,Y=y+uy*13;
         arrows+=`<path data-pair="${key}" data-c="${c}" d="M${x} ${y}Q${x+ux*8-uy} ${y+uy*8+ux} ${X-uy*4.2} ${Y+ux*4.2}L${x+ux*9} ${y+uy*9}L${X+uy*4.2} ${Y-ux*4.2}Q${x+ux*8+uy} ${y+uy*8-ux} ${x} ${y}Z" fill="${c}" opacity="${m?1:.12}"/>`;
@@ -795,8 +814,8 @@ function graph(){
     boxes.push(b);
     return `<g data-pair="${key}" data-c="${c}" data-edge="${key}" tabindex="0" aria-label="修改關係 ${esc(t)}"><rect x="${b[0]}" y="${b[1]}" width="${w}" height="${h}" rx="${Math.min(h/2,12)}" fill="var(--card)" stroke="${c}" stroke-width="1.2"/>${rows.map((r,i)=>`<text x="${b[0]+w/2}" y="${b[1]+16+i*16}" text-anchor="middle" font-size="13" fill="var(--ink)">${esc(r)}</text>`).join('')}</g>`}).join('');
   const nodes=Object.keys(P).map(n=>{const {x,y}=P[n],me=n===focus;
-    const look=me?{fill:MAIN,edge:MAIN,ink:'#fff',ring:'#ffe59a'}:focus?{fill:'#f1f6f3',edge:'#7f9a8b',ink:'#1f3a2b'}:{fill:col(n),edge:col(n),ink:'#fff'};
-    return `<g data-who="${esc(n)}" tabindex="0" aria-label="${esc(n)}" opacity="${!focus||lit.has(n)?1:.25}"><title>${esc(tipText(n))}</title>${person(n,x,y,38,look)}${role[n]?`<rect x="${x-([...role[n]].length*13+18)/2}" y="${y+46}" width="${[...role[n]].length*13+18}" height="21" rx="10.5" fill="var(--soft)" stroke="var(--line)"/><text x="${x}" y="${y+61}" text-anchor="middle" font-size="12" fill="var(--ink)">${esc(role[n])}</text>`:''}</g>`}).join('');
+    const look=me?{fill:MAIN,edge:MAIN,ink:'#fff',ring:'#ffe59a'}:{fill:'var(--card)',edge:focus?'#5d7568':col(n),ink:'var(--ink)'};
+    return `<g data-who="${esc(n)}" tabindex="0" aria-label="${esc(n)}" opacity="${!focus||lit.has(n)?1:.25}"><title>${esc(tipText(n))}</title>${person(n,x,y,44,look)}${role[n]?`<rect x="${x-([...role[n]].length*13+18)/2}" y="${y+52}" width="${[...role[n]].length*13+18}" height="21" rx="10.5" fill="var(--soft)" stroke="var(--line)"/><text x="${x}" y="${y+67}" text-anchor="middle" font-size="12" fill="var(--ink)">${esc(role[n])}</text>`:''}</g>`}).join('');
   return `<div class="gtools"><button data-gz="-1" aria-label="縮小">－</button><button data-gz="0" id="gzv">100%</button><button data-gz="1" aria-label="放大">＋</button></div><div class="gbox"><svg id="gsvg" class="${focus?'focus':''}" viewBox="0 ${focus?Math.min(...Object.values(P).map(q=>q.y))-70:0} ${S} ${focus?Math.max(...Object.values(P).map(q=>q.y))-Math.min(...Object.values(P).map(q=>q.y))+180:S}">${lines}${arrows}${nodes}${labels}</svg></div>`+legend;
 }
 
@@ -907,14 +926,23 @@ function ageOf(v){
   const a=(new Date(today()+'T00:00:00')-d)/31556952000;
   return a>=0&&a<150?(Math.floor(a*10)/10).toFixed(1):'';
 }
+const CATS={'#bd7f1c':'家人','#27a06a':'友好／戀情','#d94a3d':'對立','#8b62bd':'上對下'};
+function relItems(n){
+  const m={},add=(a,b,t,dir,key)=>{const o=a===n?b:b===n?a:'';if(o&&o!==n&&t)m[key?o+'|'+key:o]={o,t,to:arrowTo(t,a,b,dir)}};
+  family.forEach(r=>{if(r.b){const t=r.rel==='配偶'?'夫妻':r.rel;add(r.a,r.b,t,r.dir,t)}});
+  sorted().forEach(e=>list(e.links).forEach(l=>{const o=l.a===n?l.b:l.a;if(l.type&&!Object.values(m).some(x=>x.o===o&&x.t===l.type))add(l.a,l.b,l.type,l.dir,'事件')}));
+  return Object.values(m);
+}
 function infoCard(n,rels,saved){
   const i=profile(n),auto=signs(i?.fields?.['出生年月日']),est=i?.fields?.['生日推估'];
   if(est)delete auto.星座;
-  const val=f=>i?.fields?.[f]||auto[f],sx=[val('生肖'),val('星座')].filter(Boolean).join('／');
+  const val=f=>i?.fields?.[f]||auto[f],sex=val('性別'),age=!i?.fields?.['歿年']&&ageOf(i?.fields?.['出生年月日']),sx=[val('生肖'),val('星座')].filter(Boolean).join('／');
   const facts=[['出生年月日',rocText(val('出生年月日'))+(est?'（推估）':'')],['生肖／星座',sx],['出生地',val('出生地')],...fieldNames().filter(f=>!['出生年月日','生肖','星座','出生地','排行','性別'].includes(f)).map(f=>[f,val(f)])].filter(x=>x[1]).map(([f,v])=>`<div><dt>${esc(f)}</dt><dd>${esc(v)}</dd></div>`).join('');
-  return `<section class="who"><header class="whohead"><span class="face" style="background:${MAIN}">${esc([...n].slice(-2).join(''))}</span><div><strong>${esc(n)}</strong>${i?.text?`<p class="pre">${esc(i.text)}</p>`:''}</div><span class="badges">${!i?.fields?.['歿年']&&ageOf(i?.fields?.['出生年月日'])?`<span class="age"><b>${ageOf(i.fields['出生年月日'])}</b> 歲</span>`:''}${val('性別')?`<span class="lv">${val('性別')==='女'?'♀':'♂'} ${esc(val('性別'))}</span>`:''}</span></header>
-  ${facts?`<dl>${facts}</dl>`:'<p><small>尚未建立人物資料。</small></p>'}${rels}
-  <button id="pedit">${saved?'編輯資料':'＋建立人物資料'}</button></section>`;
+  const items=relItems(n).map(({o,t,to})=>{const c=relColor(t),ar=to.length>1?'↔':to[0]===o?'→':to[0]===n?'←':'－';return `<button class="ritem" data-who="${esc(o)}"><i style="background:${c}"></i><b>${esc(t)}</b><small>${ar} ${esc(o)}</small><span>${CATS[c]||'其他'}</span></button>`}).join('');
+  return `<section class="pc"><header><span class="av${sex==='女'?'':' sq'}">${esc([...n].slice(-2).join(''))}</span><div><h2>${esc(n)}</h2><b>${age?age+' 歲　•　':''}${sex?(sex==='女'?'♀ ':'♂ ')+esc(sex):'▢ 性別未指定'}</b></div></header><div class="pcb">
+  ${i?.text?`<h4>人物備註</h4><p class="pre">${esc(i.text)}</p>`:''}${facts?`<dl>${facts}</dl>`:''}${rels}
+  <h4>相關關係（${relItems(n).length}）</h4>${items||'<p><small>目前尚無關係紀錄。</small></p>'}
+  <button id="pedit">${saved?'編輯資料':'＋建立人物資料'}</button></div></section>`;
 }
 const profile=n=>family.find(r=>r.rel==='簡介'&&r.a===n);
 async function saveProfile(){
@@ -958,7 +986,7 @@ function person(n,x,y,S,{fill='var(--card)',edge='#5d7568',ink='var(--ink)',ring
   const cid='cp'+(++clipN),top=y-S,cut=top+S*1.3;
   return (ring?shape(S+9,`class="focus-ring" fill="${ring}" opacity=".5"`)+shape(S+5,`fill="none" stroke="${ring}" stroke-width="3"`):'')+(age?`<clipPath id="${cid}">${shape(S,'')}</clipPath><g clip-path="url(#${cid})"><rect x="${x-S}" y="${top}" width="${S*2}" height="${S*2}" fill="var(--card)"/><rect x="${x-S}" y="${top}" width="${S*2}" height="${S*1.3}" fill="${edge}"/></g>`+shape(S,`fill="none" stroke="${edge}" stroke-width="2"`):shape(S,`fill="${fill}" stroke="${edge}" stroke-width="2"`))
     +(died?`<path d="M${x-S*.72} ${y-S*.72}L${x+S*.72} ${y+S*.72}M${x+S*.72} ${y-S*.72}L${x-S*.72} ${y+S*.72}" stroke="${age?edge:ink}" stroke-width="1.2" opacity=".35"/>`:'')
-    +`<text x="${x}" y="${y+(age?0:6)}" text-anchor="middle" font-size="${fs}" font-weight="700" fill="${age?'#fff':ink}">${esc(name)}</text>`
+    +`<text x="${x}" y="${y+(age?-2:6)}" text-anchor="middle" font-size="${fs}" font-weight="700" fill="${age?'#fff':ink}">${esc(name)}</text>`
     +(age?`<text x="${x}" y="${cut+(S*.7)/2+3}" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ink)">${age}${died?'':'歲'}</text>`:'');
 }
 function tree(p){
@@ -987,15 +1015,15 @@ function tree(p){
       if(!order.includes(n))order.push(n);
       links.forEach(r=>{if(r.rel!=='配偶'||(r.a!==n&&r.b!==n))return;const o=r.a===n?r.b:r.a;if(row.includes(o)&&!order.includes(o))order.push(o)});
     });
-    order.forEach((n,j)=>P[n]={x:(W-order.length*130)/2+j*130+65,y:i*155+60});
+    order.forEach((n,j)=>P[n]={x:(W-order.length*130)/2+j*130+65,y:i*175+60});
   });
   // 其他關係：同一排的人用折線連到本人，左右兩側由近到遠各佔一層，線不交叉、不經過文字
   const near=Object.keys(extra).filter(o=>P[o]&&P[o].y===P[p].y),dist=o=>Math.abs(P[o].x-P[p].x);
   const sides=[1,-1].map(dir=>near.filter(o=>(P[o].x-P[p].x)*dir>0).sort((a,b)=>dist(a)-dist(b)));
   const lanes=Math.max(0,...sides.map(x=>x.length)),base=P[p].y,pad=lanes*18;
   Object.values(P).forEach(v=>{if(v.y>base)v.y+=pad});
-  const H=rows.length*155+pad;
-  const S=40,LOW=66,laneX=(side,s,i)=>P[p].x+(s?-1:1)*(6+(side.length-1-i)*Math.min(10,40/side.length));
+  const H=rows.length*175+pad;
+  const S=48,LOW=76,laneX=(side,s,i)=>P[p].x+(s?-1:1)*(6+(side.length-1-i)*Math.min(10,40/side.length));
   const arcs=sides.map((side,s)=>side.map((o,i)=>{
     const x=laneX(side,s,i),y=base+LOW+14+i*18,t=extra[o].join('、');
     return relLine([[x,base+LOW],[x,y],[P[o].x,y],[P[o].x,base+LOW]],t,relColor(t));
@@ -1007,7 +1035,7 @@ function tree(p){
   }).join('')).join('');
   const has=n=>!!P[n],parentsOf=n=>links.filter(r=>r.rel==='親子'&&r.b===n&&has(r.a));
   const marriage=(a,b)=>links.find(r=>r.rel==='配偶'&&[r.a,r.b].includes(a)&&[r.a,r.b].includes(b));
-  let lines='';
+  let lines='',pills='';const joint={};
   // 夫妻：橫線；分居一道斜線、離婚兩道斜線
   links.filter(r=>r.rel==='配偶'&&has(r.a)&&has(r.b)).forEach(r=>{
     const [A,B]=[P[r.a],P[r.b]].sort((u,v)=>u.x-v.x),mx=(A.x+B.x)/2,y=A.y;
@@ -1023,7 +1051,14 @@ function tree(p){
     const starts=pair?[[(P[ps[0].a].x+P[ps[1].a].x)/2,P[ps[0].a].y,ps.find(r=>r.status)?.status]]:ps.map(r=>[P[r.a].x,P[r.a].y+LOW,r.status]);
     const twin=links.find(r=>r.rel==='手足'&&r.status==='雙胞胎'&&(r.a===n||r.b===n)),o=twin&&(twin.a===n?twin.b:twin.a);
     const jx=o&&has(o)?(B.x+P[o].x)/2:B.x,busY=B.y-S-22;
-    starts.forEach(([x,y,st])=>{lines+=`<path d="M${x} ${y}V${busY}H${jx}${jx===B.x?'':`L${B.x} ${B.y-S}`}${jx===B.x?`V${B.y-S}`:''}" fill="none" stroke="var(--indigo)" stroke-width="2" ${st?'stroke-dasharray="6 4"':''}/>`});
+    starts.forEach(([x,y,st])=>{lines+=`<path d="M${x} ${y}V${busY}H${jx}${jx===B.x?'':`L${B.x} ${B.y-S}`}${jx===B.x?`V${B.y-S}`:''}" fill="none" stroke="#5d7568" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" ${st?'stroke-dasharray="6 4"':''}/>`});
+    if(!pair&&ps.length===1){const a=ps[0].a,k=a+'|'+busY;(joint[k]=joint[k]||{x:P[a].x,y:busY,py:P[a].y,a,kids:[]}).kids.push(n)}
+  });
+  Object.values(joint).forEach(j=>{
+    if(j.kids.length>1)lines+=`<circle cx="${j.x}" cy="${j.y}" r="4" fill="#5d7568"/>`;
+    if(extra[j.a])return;
+    const sx=gender(j.a),kg=[...new Set(j.kids.map(gender))],k=kg.length===1?kg[0]:'',w=sx&&k?(sx==='女'?'母':'父')+(k==='女'?'女':'子'):'親子',cy=(j.py+S+j.y)/2;
+    pills+=`<rect x="${j.x-26}" y="${cy-11}" width="52" height="22" rx="11" fill="var(--card)" stroke="#bd7f1c" stroke-width="1.2"/><text x="${j.x}" y="${cy+4}" text-anchor="middle" font-size="12" fill="var(--ink)">${w}</text>`;
   });
   // 手足：父母相同時由親子線表示，否則另畫手足線
   links.filter(r=>r.rel==='手足'&&has(r.a)&&has(r.b)).forEach(r=>{
@@ -1034,9 +1069,9 @@ function tree(p){
   const short=t=>[...t].length>8?[...t].slice(0,7).join('')+'…':t;
   const box=n=>{
     const {x,y}=P[n],t=extra[n]?.join('、'),me=n===p;
-    return `<g data-kin="${esc(n)}" tabindex="0"><title>${esc(tipText(n)+(t?'\n關係：'+t:''))}</title>${person(n,x,y,S,me?{fill:MAIN,edge:MAIN,ink:'#fff',ring:MAIN}:{})}${t?`<text x="${x}" y="${y+S+19}" text-anchor="middle" font-size="12" fill="var(--dim)">${esc(short(t))}</text>`:''}</g>`;
+    return `<g data-kin="${esc(n)}" tabindex="0"><title>${esc(tipText(n)+(t?'\n關係：'+t:''))}</title>${person(n,x,y,S,me?{fill:MAIN,edge:MAIN,ink:'#fff',ring:'#ffe59a'}:{})}${t?`<text x="${x}" y="${y+S+19}" text-anchor="middle" font-size="12" fill="var(--dim)">${esc(short(t))}</text>`:''}</g>`;
   };
-  return `${org.html}<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="width:${W}px;height:${H}px;display:${org.html&&Object.keys(P).length===1?'none':'block'};margin:auto;max-width:none">${lines}${arcs}${Object.keys(P).map(box).join('')}${tips}</svg>${others?`<div class="rest">${others}</div>`:''}`;
+  return `${org.html}<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="width:${W}px;height:${H}px;display:${org.html&&Object.keys(P).length===1?'none':'block'};margin:auto;max-width:none">${lines}${pills}${arcs}${Object.keys(P).map(box).join('')}${tips}</svg>${others?`<div class="rest">${others}</div>`:''}`;
 }
 
 let tips=[];
@@ -1345,7 +1380,7 @@ function render(){
   else if(tab==='map')h=mapView();
   else{
     const sel=names().includes(who);if(!sel)big=false;
-    h=sel?`<div class="split"><aside id="side" data-p="${esc(who)}">${sidePanel()}</aside><div id="split" role="separator" aria-orientation="vertical" aria-label="調整左欄寬度（左右方向鍵）" tabindex="0"></div><div class="stage">${groupBar()}${big?treeBox():`<div class="gcanvas">${graph()}</div>`}</div></div>`:`<div class="stage all">${groupBar()}<div class="gcanvas">${graph()}</div></div>`;
+    h=sel?`<div class="split"><aside id="side" data-p="${esc(who)}">${sidePanel()}</aside><div id="split" role="separator" aria-orientation="vertical" aria-label="調整左欄寬度（左右方向鍵）" tabindex="0"></div><div class="stage">${groupBar()}<div class="gcanvas"><div class="seg2"><button ${big?'data-z="big"':''} aria-pressed="${!big}">人物關係</button><button ${big?'':'data-z="big"'} aria-pressed="${big}">家族樹</button></div>${big?treeBox():graph()}</div></div></div>`:`<div class="stage all">${groupBar()}<div class="gcanvas">${graph()}</div></div>`;
   }
   const old=$('#side'),top=old?.dataset.p===who?old.scrollTop:0,note=old?.dataset.p===who?$('#side #ferr')?.textContent:'',focus=old?.contains(document.activeElement)?document.activeElement.id:'';
   $('main').classList.toggle('wide',!draft&&['graph','map','time'].includes(tab));
