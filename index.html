@@ -6,6 +6,7 @@
 <title>城裡故事</title>
 <meta name="claude:search" content="人物趣事與八卦紀錄網站。可寫每日隨筆，請 AI 整理成事件，以月曆、人物關係圖、族群、家族樹與語錄回溯。">
 <link href="https://fonts.googleapis.com/css2?family=Huninn&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light;--bg:#f3f5f4;--card:#fff;--ink:#17242b;--dim:#66767d;--line:#dde4e3;--indigo:#0f6b73;--on:#fff;--seal:#b73a26;--jade:#2f7562;--soft:#e7f0ef}
 @media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0f171b;--card:#18242a;--ink:#e8eeec;--dim:#96a7ac;--line:#2b3b42;--indigo:#5cc6c9;--on:#08191b;--seal:#ee7b66;--jade:#78c7ae;--soft:#1f3237}}
@@ -313,6 +314,11 @@ main.wide{max-width:1480px}
 .cards button{min-width:0;padding:16px 14px;text-align:left;background:#fff;color:var(--ink);border:1px solid #e3ebe6;border-left:5px solid var(--c);border-radius:8px;box-shadow:-5px 5px 12px #1f3a2b1f;transition:transform .15s,box-shadow .15s}
 .cards button:hover,.cards button:focus-visible{transform:translate(3px,-2px);box-shadow:-8px 8px 16px #1f3a2b2b}
 .cards b{font-size:1.05rem;letter-spacing:.08em}
+/* 名片與關係圖：襯線字、不加粗 */
+.cards{grid-template-columns:repeat(auto-fill,104px);gap:10px}
+.cards button{padding:11px 6px 11px 10px;border-left-width:4px}
+#gsvg text,.cards b{font-family:'Noto Serif TC','Songti TC','PMingLiU',serif;font-weight:400}
+.cards b{font-size:1rem;letter-spacing:.04em;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -334,10 +340,12 @@ let db=null,ai=null,events=[],notes=[],tab='notes',who='',q='',draft=null,queue=
 const say=t=>$('#msg').textContent=t;
 let mode='cal',month=today().slice(0,7),day=today();
 const COLORS=['#b5524a','#3d6f99','#4a7c59','#7a5c94','#a8662c','#2f7b82','#a35478','#7d6450','#67752f','#55639c'];
-const col=n=>{const i=names().sort().indexOf(n);return i<0?'#607080':COLORS[i%COLORS.length]};
+const HUES=['#2f6f55','#3a6482','#86622f','#735374','#94514a','#5a6b40','#2f6f73','#55598a'];
+let secCache=null;
+const col=n=>{const l=secCache||(secCache=sections()),i=l.findIndex(x=>x[1].includes(n));return i<0||l[i][0]==='其他人物'?'#5f6b66':HUES[i%HUES.length]};
 // 職稱關係：存成「輔導→組員」，舊的「上對下·輔導」也認得
 const chain=t=>{const m=/^(?:上對下(?:·(.*))?|(.+)→(.+))$/.exec(t);return m&&[m[2]||m[1]||'上級',m[3]||'組員']};
-const relColor=t=>/上對下|→/.test(t)?'#7e57a8':/敵|仇|爭|怨|對立|衝突|不滿|罰|忌/.test(t)?'#c0453a':/配偶|手足|親子|夫|妻|兄|弟|姊|妹/.test(t)?'#a86f12':/友|戀|盟|愛|信|支持|幫|合作/.test(t)?'#2f8a5b':/令|上司|下屬|主管|師|徒|指示/.test(t)?'#7e57a8':'#6f7d89';
+const relColor=t=>/上對下|→/.test(t)?'#5b3f7a':/敵|仇|爭|怨|對立|衝突|不滿|罰|忌/.test(t)?'#9c2f26':/配偶|手足|親子|夫|妻|兄|弟|姊|妹/.test(t)?'#7a4e08':/友|戀|盟|愛|信|支持|幫|合作/.test(t)?'#1d6b45':/令|上司|下屬|主管|師|徒|指示/.test(t)?'#5b3f7a':'#46535c';
 
 function timeline(){
   const bar=`<div class="row"><button data-mode="cal" class="${mode==='cal'&&!q?'on':''}">月曆</button><button data-mode="list" class="${mode==='list'||q?'on':''}">列表</button><input id="q" aria-label="搜尋" placeholder="搜尋人物、地點、話語，按 Enter" value="${esc(q)}"></div>`;
@@ -492,7 +500,7 @@ const arrowMark=l=>arrowTo(l.type,l.a,l.b,l.dir).length===1?'→':'↔';
 const fixedTo=(a,b)=>{const m=family.filter(r=>r.dir&&[r.a,r.b].includes(a)&&[r.a,r.b].includes(b));return m.length?m.flatMap(r=>arrowTo(r.rel,r.a,r.b,r.dir)):null};
 const head=(x,y,ux,uy,c)=>{const X=x-ux*6,Y=y-uy*6;return `<path d="M${x} ${y}L${X-uy*3.2} ${Y+ux*3.2}L${X+uy*3.2} ${Y-ux*3.2}Z" fill="${c}"/>`};
 let rsec='',rq='';
-function roster(){
+function sections(){
   const ns=names(),left=new Set(ns),ties={};
   family.forEach(r=>{if(!r.b)return;(ties[r.a]=ties[r.a]||new Set()).add(r.b);(ties[r.b]=ties[r.b]||new Set()).add(r.a)});
   const sort=l=>l.sort((a,b)=>(ties[b]?.size||0)-(ties[a]?.size||0));
@@ -509,6 +517,10 @@ function roster(){
     secs.push([top+'姓家族・'+n,sort(clan),{}]);
   });
   if(single.length)secs.push(['其他人物',sort(single),{}]);
+  return secs;
+}
+function roster(){
+  const ns=names(),secs=secCache=sections();
   if(!secs.some(x=>x[0]===rsec))rsec='';
   const chip=(k,l)=>`<button data-sec="${esc(k)}" aria-pressed="${rsec===k}">${esc(l)}</button>`;
   const card=n=>`<button data-who="${esc(n)}" data-card style="--c:${col(n)}"><b>${esc(n)}</b></button>`;
@@ -536,7 +548,7 @@ function graph(){
   const g=family.find(r=>r.id===grp&&r.rel==='族群');
   if(g)ns=ns.filter(n=>g.members.includes(n));
   let edges=Object.values(rel).filter(e=>e.a!==e.b&&ns.includes(e.a)&&ns.includes(e.b));const P={},focus=ns.includes(who)?who:'';
-  const legend=`<div class="legend">${[['#a86f12','家人'],['#2f8a5b','友好／戀情'],['#c0453a','對立'],['#7e57a8','上對下'],['#6f7d89','其他']].map(([c,l])=>`<span><i style="background:${c}"></i>${l}</span>`).join('')}<span>→ 單方</span><span>↔ 雙方</span></div>`;
+  const legend=`<div class="legend">${[['#7a4e08','家人'],['#1d6b45','友好／戀情'],['#9c2f26','對立'],['#5b3f7a','上對下'],['#46535c','其他']].map(([c,l])=>`<span><i style="background:${c}"></i>${l}</span>`).join('')}<span>→ 單方</span><span>↔ 雙方</span></div>`;
   if(focus){
     const tie=n=>edges.filter(e=>(e.a===focus&&e.b===n)||(e.b===focus&&e.a===n)).map(e=>e.type).join('');
     ns=[focus,...ns.filter(n=>n!==focus&&tie(n)).sort((a,b)=>tie(a).localeCompare(tie(b),'zh-Hant'))];
@@ -559,24 +571,26 @@ function graph(){
   rings.forEach((r,k)=>r.forEach((n,i)=>{const t=i/r.length*6.283+(focus&&r.length<3?3.1416:-1.571)+k*.2;P[n]={x:C+radius[k]*Math.cos(t),y:C+radius[k]*Math.sin(t)}}));
   const main=e=>!focus||(!!e.type&&(e.a===focus||e.b===focus));
   const lit=new Set([focus,...edges.filter(main).flatMap(e=>[e.a,e.b])]);
-  const lines=edges.map(e=>`<line x1="${P[e.a].x}" y1="${P[e.a].y}" x2="${P[e.b].x}" y2="${P[e.b].y}" stroke="${relColor(e.type)}" stroke-width="${focus&&main(e)?3:1.5}" opacity="${main(e)?.85:.12}"/>`).join('');
+  const lines=edges.map(e=>`<line x1="${P[e.a].x}" y1="${P[e.a].y}" x2="${P[e.b].x}" y2="${P[e.b].y}" stroke="${relColor(e.type)}" stroke-width="${focus&&main(e)?1.3:1}" opacity="${main(e)?1:.15}"/>`).join('');
   const boxes=Object.values(P).map(({x,y})=>[x-34,y-34,68,102]);
   const hits=b=>boxes.filter(o=>b[0]<o[0]+o[2]&&o[0]<b[0]+b[2]&&b[1]<o[1]+o[3]&&o[1]<b[1]+b[3]).length;
   // 箭頭貼在圓圈外緣；從下方進來的線要再退後，避免被姓名蓋住
   const arrows=edges.map(e=>[...new Set(e.to||[])].map(n=>{
     const N=P[n],O=P[n===e.a?e.b:e.a],L=Math.hypot(O.x-N.x,O.y-N.y),ux=(O.x-N.x)/L,uy=(O.y-N.y)/L;
-    const d=uy>.75?(role[n]?70:[...n].length>2?54:37):n===focus?37:31,x=N.x+ux*d,y=N.y+uy*d,X=x+ux*11,Y=y+uy*11;
+    const d=uy>.75&&role[n]?56:n===focus?40:34,x=N.x+ux*d,y=N.y+uy*d,X=x+ux*13,Y=y+uy*13;
     boxes.push([(x+X)/2-7,(y+Y)/2-7,14,14]);
-    return `<path d="M${x} ${y}L${X-uy*5.5} ${Y+ux*5.5}L${X+uy*5.5} ${Y-ux*5.5}Z" fill="${relColor(e.type)}" opacity="${main(e)?1:.12}"/>`;
+    return `<path d="M${x} ${y}Q${x+ux*8-uy} ${y+uy*8+ux} ${X-uy*4.2} ${Y+ux*4.2}L${x+ux*9} ${y+uy*9}L${X+uy*4.2} ${Y-ux*4.2}Q${x+ux*8+uy} ${y+uy*8-ux} ${x} ${y}Z" fill="${relColor(e.type)}" opacity="${main(e)?1:.12}"/>`;
   }).join('')).join('');
   const labels=edges.filter(e=>shown(e.type)&&main(e)).map(e=>{
     const A=P[e.a],B=P[e.b],rows=shown(e.type).match(/.{1,6}/gu),w=Math.max(...rows.map(r=>[...r].length))*13+14,h=rows.length*16+6;
     const at=k=>[A.x+(B.x-A.x)*k-w/2,A.y+(B.y-A.y)*k-h/2,w,h];
     const b=[.5,.4,.6,.31,.69,.23,.77].map(at).reduce((best,c)=>hits(c)<hits(best)?c:best);
     boxes.push(b);const c=relColor(e.type);
-    return `<rect x="${b[0]}" y="${b[1]}" width="${w}" height="${h}" rx="8" fill="var(--card)" stroke="${c}"/>${rows.map((r,i)=>`<text x="${b[0]+w/2}" y="${b[1]+16+i*16}" text-anchor="middle" font-size="13" fill="var(--ink)">${esc(r)}</text>`).join('')}`}).join('');
+    return `<rect x="${b[0]}" y="${b[1]}" width="${w}" height="${h}" rx="8" fill="var(--card)" stroke="${c}" stroke-width=".8"/>${rows.map((r,i)=>`<text x="${b[0]+w/2}" y="${b[1]+16+i*16}" text-anchor="middle" font-size="13" fill="var(--ink)">${esc(r)}</text>`).join('')}`}).join('');
+  const inner=(n,x,y)=>{const c=[...n],rows=c.length<4?[n]:c.length===4?[c.slice(0,2).join(''),c.slice(2).join('')]:n.match(/.{1,4}/gu),fs=c.length>4?11:c.length===3?15:16;
+    return rows.map((r,i)=>`<text x="${x}" y="${y+fs*.36+(i-(rows.length-1)/2)*(fs+2)}" text-anchor="middle" font-size="${fs}" fill="#fff">${esc(r)}</text>`).join('')};
   const nodes=Object.keys(P).map(n=>{const {x,y}=P[n];
-    return `<g data-who="${esc(n)}" tabindex="0" aria-label="${esc(n)}" opacity="${!focus||lit.has(n)?1:.25}">${n===focus?`<circle cx="${x}" cy="${y}" r="34" fill="none" stroke="#ffe59a" stroke-width="3"/>`:''}<title>${esc(tipText(n))}</title><circle cx="${x}" cy="${y}" r="29" fill="var(--card)" stroke="${col(n)}" stroke-width="1.5"/><circle cx="${x}" cy="${y}" r="25" fill="${col(n)}"/><text x="${x}" y="${y+5.5}" text-anchor="middle" font-size="16" font-weight="700" fill="#fff">${esc([...n].slice(-2).join(''))}</text><text x="${x}" y="${y+46}" text-anchor="middle" font-size="14" font-weight="700" fill="var(--ink)" stroke="var(--card)" stroke-width="4" paint-order="stroke">${[...n].length>2?esc(n):''}</text>${role[n]?`<text x="${x}" y="${y+([...n].length>2?64:48)}" text-anchor="middle" font-size="13" font-weight="700" fill="#7e57a8" stroke="var(--card)" stroke-width="4" paint-order="stroke">${esc(role[n])}</text>`:''}</g>`}).join('');
+    return `<g data-who="${esc(n)}" tabindex="0" aria-label="${esc(n)}" opacity="${!focus||lit.has(n)?1:.25}">${n===focus?`<circle cx="${x}" cy="${y}" r="36" fill="none" stroke="#ffe59a" stroke-width="3"/>`:''}<title>${esc(tipText(n))}</title><circle cx="${x}" cy="${y}" r="31" fill="var(--card)" stroke="${col(n)}" stroke-width="1"/><circle cx="${x}" cy="${y}" r="27" fill="${col(n)}"/>${inner(n,x,y)}${role[n]?`<text x="${x}" y="${y+49}" text-anchor="middle" font-size="13" fill="#5b3f7a" stroke="var(--card)" stroke-width="4" paint-order="stroke">${esc(role[n])}</text>`:''}</g>`}).join('');
   return `<div style="overflow:auto"><svg id="gsvg" class="${focus?'focus':''}" viewBox="0 ${focus?Math.min(...Object.values(P).map(q=>q.y))-70:0} ${S} ${focus?Math.max(...Object.values(P).map(q=>q.y))-Math.min(...Object.values(P).map(q=>q.y))+180:S}" style="display:block;margin:auto;max-width:${Math.round(S)}px;min-width:${Math.round(Math.min(S*.85,520))}px">${lines}${arrows}${nodes}${labels}</svg></div>`+legend;
 }
 
@@ -980,6 +994,7 @@ function editor(){
 }
 
 function render(){
+  secCache=null;
   const tb=(k,l)=>`<button data-tab="${k}" class="${tab===k&&!draft?'on':''}">${l}</button>`;
   $('#nav').innerHTML=tb('notes','隨筆')+`<button id="new" class="${draft?'on':''}">軼事</button>`+tb('graph','關係圖')+tb('time','時序')+tb('map','地圖');
   let h='';
