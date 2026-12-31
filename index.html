@@ -7,6 +7,7 @@
 <meta name="claude:search" content="人物趣事與八卦紀錄網站。可寫每日隨筆，請 AI 整理成事件，以月曆、人物關係圖、族群、家族樹與語錄回溯。">
 <link href="https://fonts.googleapis.com/css2?family=Huninn&display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400&family=Noto+Sans+TC:wght@400&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light;--bg:#f3f5f4;--card:#fff;--ink:#17242b;--dim:#66767d;--line:#dde4e3;--indigo:#0f6b73;--on:#fff;--seal:#b73a26;--jade:#2f7562;--soft:#e7f0ef}
 @media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0f171b;--card:#18242a;--ink:#e8eeec;--dim:#96a7ac;--line:#2b3b42;--indigo:#5cc6c9;--on:#08191b;--seal:#ee7b66;--jade:#78c7ae;--soft:#1f3237}}
@@ -319,6 +320,10 @@ main.wide{max-width:1480px}
 .cards button{padding:11px 6px 11px 10px;border-left-width:4px}
 #gsvg text,.cards b{font-family:'Noto Serif TC','Songti TC','PMingLiU',serif;font-weight:400}
 .cards b{font-size:1rem;letter-spacing:.04em;white-space:nowrap}
+.cards{display:flex;flex-wrap:wrap;gap:10px}
+.cards button{flex:0 0 auto;width:auto;padding:10px 14px 10px 11px}
+.cards b{font-family:Inter,-apple-system,'PingFang TC','Noto Sans TC','Microsoft JhengHei',sans-serif;font-weight:400;letter-spacing:0}
+.oc button{padding:6px 16px;justify-content:center;text-align:center}
 </style>
 </head>
 <body>
@@ -340,12 +345,12 @@ let db=null,ai=null,events=[],notes=[],tab='notes',who='',q='',draft=null,queue=
 const say=t=>$('#msg').textContent=t;
 let mode='cal',month=today().slice(0,7),day=today();
 const COLORS=['#b5524a','#3d6f99','#4a7c59','#7a5c94','#a8662c','#2f7b82','#a35478','#7d6450','#67752f','#55639c'];
-const HUES=['#2f6f55','#3a6482','#86622f','#735374','#94514a','#5a6b40','#2f6f73','#55598a'];
+const HUES=['#3a9b73','#4a89b8','#b5853a','#9d6ea6','#c96a60','#7c9645','#36999e','#7379ba'];
 let secCache=null;
-const col=n=>{const l=secCache||(secCache=sections()),i=l.findIndex(x=>x[1].includes(n));return i<0||l[i][0]==='其他人物'?'#5f6b66':HUES[i%HUES.length]};
+const col=n=>{const l=secCache||(secCache=sections()),i=l.findIndex(x=>x[1].includes(n));return i<0||l[i][0]==='其他人物'?'#7f8d87':HUES[i%HUES.length]};
 // 職稱關係：存成「輔導→組員」，舊的「上對下·輔導」也認得
 const chain=t=>{const m=/^(?:上對下(?:·(.*))?|(.+)→(.+))$/.exec(t);return m&&[m[2]||m[1]||'上級',m[3]||'組員']};
-const relColor=t=>/上對下|→/.test(t)?'#5b3f7a':/敵|仇|爭|怨|對立|衝突|不滿|罰|忌/.test(t)?'#9c2f26':/配偶|手足|親子|夫|妻|兄|弟|姊|妹/.test(t)?'#7a4e08':/友|戀|盟|愛|信|支持|幫|合作/.test(t)?'#1d6b45':/令|上司|下屬|主管|師|徒|指示/.test(t)?'#5b3f7a':'#46535c';
+const relColor=t=>/上對下|→/.test(t)?'#8b62bd':/敵|仇|爭|怨|對立|衝突|不滿|罰|忌/.test(t)?'#d94a3d':/配偶|手足|親子|夫|妻|兄|弟|姊|妹/.test(t)?'#bd7f1c':/友|戀|盟|愛|信|支持|幫|合作/.test(t)?'#27a06a':/令|上司|下屬|主管|師|徒|指示/.test(t)?'#8b62bd':'#6e828f';
 
 function timeline(){
   const bar=`<div class="row"><button data-mode="cal" class="${mode==='cal'&&!q?'on':''}">月曆</button><button data-mode="list" class="${mode==='list'||q?'on':''}">列表</button><input id="q" aria-label="搜尋" placeholder="搜尋人物、地點、話語，按 Enter" value="${esc(q)}"></div>`;
@@ -548,7 +553,7 @@ function graph(){
   const g=family.find(r=>r.id===grp&&r.rel==='族群');
   if(g)ns=ns.filter(n=>g.members.includes(n));
   let edges=Object.values(rel).filter(e=>e.a!==e.b&&ns.includes(e.a)&&ns.includes(e.b));const P={},focus=ns.includes(who)?who:'';
-  const legend=`<div class="legend">${[['#7a4e08','家人'],['#1d6b45','友好／戀情'],['#9c2f26','對立'],['#5b3f7a','上對下'],['#46535c','其他']].map(([c,l])=>`<span><i style="background:${c}"></i>${l}</span>`).join('')}<span>→ 單方</span><span>↔ 雙方</span></div>`;
+  const legend=`<div class="legend">${[['#bd7f1c','家人'],['#27a06a','友好／戀情'],['#d94a3d','對立'],['#8b62bd','上對下'],['#6e828f','其他']].map(([c,l])=>`<span><i style="background:${c}"></i>${l}</span>`).join('')}<span>→ 單方</span><span>↔ 雙方</span></div>`;
   if(focus){
     const tie=n=>edges.filter(e=>(e.a===focus&&e.b===n)||(e.b===focus&&e.a===n)).map(e=>e.type).join('');
     ns=[focus,...ns.filter(n=>n!==focus&&tie(n)).sort((a,b)=>tie(a).localeCompare(tie(b),'zh-Hant'))];
@@ -590,7 +595,7 @@ function graph(){
   const inner=(n,x,y)=>{const c=[...n],rows=c.length<4?[n]:c.length===4?[c.slice(0,2).join(''),c.slice(2).join('')]:n.match(/.{1,4}/gu),fs=c.length>4?11:c.length===3?15:16;
     return rows.map((r,i)=>`<text x="${x}" y="${y+fs*.36+(i-(rows.length-1)/2)*(fs+2)}" text-anchor="middle" font-size="${fs}" fill="#fff">${esc(r)}</text>`).join('')};
   const nodes=Object.keys(P).map(n=>{const {x,y}=P[n];
-    return `<g data-who="${esc(n)}" tabindex="0" aria-label="${esc(n)}" opacity="${!focus||lit.has(n)?1:.25}">${n===focus?`<circle cx="${x}" cy="${y}" r="36" fill="none" stroke="#ffe59a" stroke-width="3"/>`:''}<title>${esc(tipText(n))}</title><circle cx="${x}" cy="${y}" r="31" fill="var(--card)" stroke="${col(n)}" stroke-width="1"/><circle cx="${x}" cy="${y}" r="27" fill="${col(n)}"/>${inner(n,x,y)}${role[n]?`<text x="${x}" y="${y+49}" text-anchor="middle" font-size="13" fill="#5b3f7a" stroke="var(--card)" stroke-width="4" paint-order="stroke">${esc(role[n])}</text>`:''}</g>`}).join('');
+    return `<g data-who="${esc(n)}" tabindex="0" aria-label="${esc(n)}" opacity="${!focus||lit.has(n)?1:.25}">${n===focus?`<circle cx="${x}" cy="${y}" r="36" fill="none" stroke="#ffe59a" stroke-width="3"/>`:''}<title>${esc(tipText(n))}</title><circle cx="${x}" cy="${y}" r="31" fill="var(--card)" stroke="${col(n)}" stroke-width="1"/><circle cx="${x}" cy="${y}" r="27" fill="${col(n)}"/>${inner(n,x,y)}${role[n]?`<text x="${x}" y="${y+49}" text-anchor="middle" font-size="13" fill="#8b62bd" stroke="var(--card)" stroke-width="4" paint-order="stroke">${esc(role[n])}</text>`:''}</g>`}).join('');
   return `<div style="overflow:auto"><svg id="gsvg" class="${focus?'focus':''}" viewBox="0 ${focus?Math.min(...Object.values(P).map(q=>q.y))-70:0} ${S} ${focus?Math.max(...Object.values(P).map(q=>q.y))-Math.min(...Object.values(P).map(q=>q.y))+180:S}" style="display:block;margin:auto;max-width:${Math.round(S)}px;min-width:${Math.round(Math.min(S*.85,520))}px">${lines}${arrows}${nodes}${labels}</svg></div>`+legend;
 }
 
@@ -638,7 +643,7 @@ function orgChart(p){
     if(!inside.length&&!Object.keys(titles).length)return '';
     const bosses=[...new Set(inside.map(r=>r.a))];
     const title=n=>titles[n]||(bosses.includes(n)?chain(inside.find(r=>r.a===n).rel)[0]:inside.some(r=>r.b===n)?chain(inside.find(r=>r.b===n).rel)[1]:'未分配');
-    const node=n=>{shown.add(n);return `<button data-who="${esc(n)}"${n===p?' aria-current="true"':''}><i style="background:${col(n)}">${esc([...n].slice(-2).join(''))}</i><span>${esc(n)}<small>${esc(title(n))}</small></span></button>`};
+    const node=n=>{shown.add(n);return `<button data-who="${esc(n)}"${n===p?' aria-current="true"':''}><span>${esc(n)}<small>${esc(title(n))}</small></span></button>`};
     const by={};g.members.filter(n=>!bosses.includes(n)).forEach(n=>(by[title(n)]=by[title(n)]||[]).push(n));
     return `<div class="oc"><h4>${esc(g.text)}</h4><div class="oc-top">${bosses.map(node).join('')}</div><div class="oc-cols">${Object.entries(by).map(([k,v])=>`<details open><summary>${esc(k)} ${v.length} 人</summary><ul>${v.map(n=>`<li>${node(n)}</li>`).join('')}</ul></details>`).join('')}</div></div>`;
   }).join('');
