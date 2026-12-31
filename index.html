@@ -325,6 +325,15 @@ main.wide{max-width:1480px}
 .cards b{font-family:Inter,-apple-system,'PingFang TC','Noto Sans TC','Microsoft JhengHei',sans-serif;font-weight:400;letter-spacing:0}
 .oc button{padding:6px 16px;justify-content:center;text-align:center}
 [data-edge]{cursor:pointer}
+.people{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:6px;margin:8px 0}
+.people button{border-radius:12px;padding:6px 4px;line-height:1.3}
+.people button small{display:block;font-weight:400;color:inherit!important;opacity:.8}
+.people button[aria-pressed=true]{background:var(--green);color:#fff}
+.foot{position:sticky;bottom:-12px;background:var(--bg);padding:10px 0;border-top:1px solid var(--line)}
+.foot button{width:100%}
+.foot p{margin:4px 0 0}
+.leadbar{justify-content:center;margin:0 0 8px}
+.leadbar i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
 .cards button{position:relative;padding:12px 18px 12px 20px;border:1px solid #e1e8e4;border-radius:6px;box-shadow:0 1px 2px #1f3a2b14}
 .cards button::before{content:"";position:absolute;left:8px;top:11px;bottom:11px;width:2px;background:var(--c);border-radius:2px}
 .cards button:hover,.cards button:focus-visible{transform:translateY(-1px);border-color:var(--c);box-shadow:0 4px 12px #1f3a2b1a}
@@ -405,46 +414,104 @@ const count=n=>events.filter(e=>list(e.people).includes(n)).length;
 function groupBar(){
   const g=groups().find(r=>r.id===grp);
   const sel=names().includes(who);
-  return `<div class="bar tb"><button id="all" class="${!who&&!grp?'on':''}">全角色</button><button id="pick" class="${sel?'on':''}">${sel?esc(who):'找人物'} ▾</button><span class="gw${g?' on':''}"><select id="gsel" aria-label="找群組"><option value="">找群組</option>${groups().map(r=>`<option value="${r.id}" ${r.id===grp?'selected':''}>${esc(r.text)}（${r.members.length}）</option>`).join('')}</select></span><button id="addp">＋人物</button><button id="gnew">＋族群</button>${g?'<button id="gedit">編輯族群</button><button id="chain" class="main">族群稱謂分配</button>':''}</div>`;
+  return `<div class="bar tb"><button id="all" class="${!who&&!grp?'on':''}">全角色</button><button id="pick" class="${sel?'on':''}">${sel?esc(who):'找人物'} ▾</button><span class="gw${g?' on':''}"><select id="gsel" aria-label="找群組"><option value="">找群組</option>${groups().map(r=>`<option value="${r.id}" ${r.id===grp?'selected':''}>${esc(r.text)}（${r.members.length}）</option>`).join('')}</select></span><button id="addp">＋人物</button><button id="gnew">＋族群</button>${g?'<button id="gedit">編輯族群</button><button id="chain" class="main">稱謂與分工</button>':''}</div>`;
+}
+// 稱謂與分工：先在草稿 cd 上點選，按「儲存」才寫入
+let cd=null,lead='';
+const RANK=['輔導','團長','會長','副團長','副會長','組長','副組長','組員'];
+const rankOf=t=>!t?99:RANK.includes(t)?RANK.indexOf(t):RANK.length-1.5;
+const leadsOf=g=>family.filter(r=>r.b&&chain(r.rel)&&g.members.includes(r.a)&&g.members.includes(r.b));
+function chainOpen(){
+  const g=groups().find(r=>r.id===grp),titles={...g.titles},subs={},had=new Set();
+  leadsOf(g).forEach(r=>{(subs[r.a]=subs[r.a]||new Set()).add(r.b);had.add(r.a+'|'+r.b);titles[r.a]=titles[r.a]||chain(r.rel)[0];titles[r.b]=titles[r.b]||chain(r.rel)[1]});
+  cd={id:g.id,titles,subs,had,brush:'組員',extra:[]};
 }
 function chainPane(){
-  const g=groups().find(r=>r.id===grp),m=g.members,titles=g.titles||{},by={};
-  m.forEach(n=>{if(titles[n])(by[titles[n]]=by[titles[n]]||[]).push(n)});
-  const chips=(attr,row)=>m.map(n=>`<label class="chip"${row?` data-row="${esc(n)}"`:''}><input type="checkbox" ${attr}="${esc(n)}"> ${esc(n)}${row&&titles[n]?` <small>${esc(titles[n])}</small>`:''}</label>`).join('');
-  const list=Object.entries(by).map(([k,v])=>`<div class="row"><b>${esc(k)}</b>${v.map(n=>`<button data-untitle="${esc(n)}" aria-label="清除${esc(n)}的稱謂">${esc(n)} ✕</button>`).join('')}</div>`).join('');
-  return `<div class="row"><h2 style="margin:0;flex:1">族群稱謂分配</h2><button id="close">關閉</button></div><p><small>${esc(g.text)}</small></p>${list}
-  <label>稱謂（可自己輸入）<input id="ctop" list="ctitles" placeholder="如：輔導、團長、副團長、組員"></label>
-  <datalist id="ctitles">${[...new Set([...Object.keys(by),'輔導','組長','副組長','組員'])].map(x=>`<option value="${esc(x)}">`).join('')}</datalist>
-  <label>套用給（可多選）</label><div class="row"><input id="gfilter" placeholder="搜尋人物" aria-label="搜尋人物"><button id="gall">全選</button><button id="gnone">全不選</button></div>
-  <div class="row" style="max-height:30vh;overflow:auto">${chips('data-pick',true)}</div>
-  <details><summary>他們帶領誰（選填，勾選後畫出箭頭）</summary><div class="row" style="max-height:25vh;overflow:auto">${chips('data-sub')}</div></details>
-  <p><button class="main" id="csave">套用稱謂</button></p><p id="ferr" role="status"></p>`;
+  const g=groups().find(r=>r.id===cd.id),m=g.members,T=cd.titles;
+  const all=[...new Set(['輔導','組長','副組長','組員',...Object.values(T),...cd.extra])].sort((a,b)=>rankOf(a)-rankOf(b));
+  const count=t=>m.filter(n=>T[n]===t).length;
+  const leaders=m.filter(n=>cd.subs[n]?.size||(T[n]&&T[n]!=='組員')).sort((a,b)=>rankOf(T[a])-rankOf(T[b]));
+  return `<div class="row"><h2 style="margin:0;flex:1">稱謂與分工</h2><button id="close">取消</button></div><p><small>${esc(g.text)}</small></p>
+  <h2>1. 選一個稱謂，再點人名</h2>
+  <div class="seg">${all.map(t=>`<button data-brush="${esc(t)}" aria-pressed="${cd.brush===t}">${esc(t)} ${count(t)}</button>`).join('')}</div>
+  <div class="row"><input id="cnew" placeholder="其他稱謂，如：副團長" aria-label="新增稱謂"><button id="cadd">新增稱謂</button></div>
+  <div class="people">${m.map(n=>`<button data-assign="${esc(n)}" aria-pressed="${T[n]===cd.brush}">${esc(n)}<small>${esc(T[n]||'未分配')}</small></button>`).join('')}</div>
+  <p><button id="crest">還沒分配的都設為「${esc(cd.brush)}」</button></p>
+  <h2>2. 負責成員</h2><p><small>點開幹部，選他負責哪些人。不設定也可以。</small></p>
+  ${leaders.map(a=>{const sub=cd.subs[a]||new Set();return `<details class="box" data-leader="${esc(a)}" ${cd.open===a?'open':''}><summary>${esc(a)}（${esc(T[a]||'未分配')}）負責 ${sub.size} 人</summary>
+    <p><button data-suball="${esc(a)}">選全部組員</button> <button data-subnone="${esc(a)}">清除</button></p>
+    <div class="people">${m.filter(n=>n!==a).map(b=>`<button data-sub="${esc(b)}" data-of="${esc(a)}" aria-pressed="${sub.has(b)}">${esc(b)}<small>${esc(T[b]||'未分配')}</small></button>`).join('')}</div></details>`}).join('')||'<p><small>先在上面指定輔導或組長。</small></p>'}
+  <div class="foot"><button class="main" id="csave">儲存</button><p id="ferr" role="status"></p></div>`;
 }
-const checked=a=>[...document.querySelectorAll(`[${a}]:checked`)].map(i=>i.getAttribute(a));
+function chainClick(t){
+  const d=t.dataset,m=groups().find(r=>r.id===cd.id).members;
+  const setTitle=(n,v)=>{if(v)cd.titles[n]=v;else delete cd.titles[n];if(!v||v==='組員')delete cd.subs[n]};
+  const link=(a,b,on)=>{const l=cd.subs[a]=cd.subs[a]||new Set();if(on){l.add(b);cd.subs[b]?.delete(a)}else l.delete(b)};
+  if(d.brush!==undefined)cd.brush=d.brush;
+  else if(d.assign!==undefined)setTitle(d.assign,cd.titles[d.assign]===cd.brush?'':cd.brush);
+  else if(t.id==='crest')m.filter(n=>!cd.titles[n]).forEach(n=>setTitle(n,cd.brush));
+  else if(t.id==='cadd'){const v=$('#cnew').value.replace(/[→、]/g,'').trim();if(!v)return ferr('請輸入稱謂。');cd.extra.push(v);cd.brush=v}
+  else if(d.sub!==undefined){cd.open=d.of;link(d.of,d.sub,!cd.subs[d.of]?.has(d.sub))}
+  else if(d.suball!==undefined){cd.open=d.suball;m.filter(n=>n!==d.suball&&cd.titles[n]==='組員').forEach(n=>link(d.suball,n,true))}
+  else if(d.subnone!==undefined){cd.open=d.subnone;delete cd.subs[d.subnone]}
+  const top=$('#fam').scrollTop;fam();$('#fam').scrollTop=top;
+}
 async function chainSave(t){
-  const g=groups().find(r=>r.id===grp),top=$('#ctop').value.replace(/[→、]/g,'').trim(),picks=checked('data-pick'),subs=checked('data-sub');
-  if(!top)return ferr('請輸入稱謂。');
-  if(!picks.length)return ferr('請至少勾選一位。');
-  const titles={...g.titles};picks.forEach(n=>titles[n]=top);
+  const g=groups().find(r=>r.id===cd.id),T={...cd.titles};
   t.disabled=true;
   const fail=()=>{t.disabled=false;ferr('儲存中斷，請再按一次。')};
-  if(!await save('family',{...g,titles}))return fail();
-  const skip=new Set();
-  for(const a of picks)for(const b of subs){
-    if(a===b)continue;
-    if(family.some(r=>chain(r.rel)&&r.a===b&&r.b===a)){skip.add(a+'→'+b);continue}
-    const old=family.find(r=>chain(r.rel)&&r.a===a&&r.b===b);
-    if(!await save('family',{id:old?.id||uid(),a,b,rel:top+'→'+(titles[b]||'組員'),dir:'one'}))return fail();
+  const want=new Map();
+  Object.entries(cd.subs).forEach(([a,l])=>l.forEach(b=>want.set(a+'|'+b,[a,b])));
+  for(const r of leadsOf(g))if(cd.had.has(r.a+'|'+r.b)&&!want.has(r.a+'|'+r.b))await remove('family',r.id);
+  for(const [a,b] of want.values()){
+    const old=family.find(r=>chain(r.rel)&&r.a===a&&r.b===b),rel=(T[a]||'上級')+'→'+(T[b]||'組員');
+    if(old?.rel!==rel&&!await save('family',{id:old?.id||uid(),a,b,rel,dir:'one'}))return fail();
   }
-  who='';fam();render();
-  ferr(`已把 ${picks.length} 位設為「${top}」。${skip.size?'方向相反而略過：'+[...skip].join('、'):''}`);
+  if(!await save('family',{...g,titles:T}))return fail();
+  cd=null;who='';$('#fam').close();render();say('稱謂與分工已儲存。');
 }
-async function untitle(n,t){
-  const g=groups().find(r=>r.id===grp),titles={...g.titles};delete titles[n];
-  t.disabled=true;
-  for(const r of family.filter(r=>r.b&&chain(r.rel)&&(r.a===n||r.b===n)&&g.members.includes(r.a)&&g.members.includes(r.b)))await remove('family',r.id);
-  if(!await save('family',{...g,titles}))return ferr('儲存失敗。');
-  fam();render();
+// 族群組織圖：依稱謂分層；帶領線預設不畫，選了才畫
+const LEADC=['#2563c9','#8b4fc4','#00838f','#c2407a','#5b6b00','#8a4b20'];
+function orgGraph(g,ns,edges){
+  const inside=leadsOf(g),titles={...g.titles};
+  inside.forEach(r=>{titles[r.a]=titles[r.a]||chain(r.rel)[0];titles[r.b]=titles[r.b]||chain(r.rel)[1]});
+  if(!ns.some(n=>titles[n]))return '';
+  const bosses=[...new Set(inside.map(r=>r.a))].sort((a,b)=>rankOf(titles[a])-rankOf(titles[b]));
+  const color=n=>LEADC[bosses.indexOf(n)%LEADC.length];
+  if(lead!=='*'&&!bosses.includes(lead))lead='';
+  const ties=edges.map(e=>({...e,items:e.items.filter(i=>i.t&&!chain(i.t))})).filter(e=>e.items.length);
+  const W=640,COL=124,P={},heads=[];let y=0;
+  [...new Set(ns.map(n=>titles[n]||'未分配'))].sort((a,b)=>rankOf(a==='未分配'?'':a)-rankOf(b==='未分配'?'':b)).forEach(k=>{
+    const l=[];
+    // 有私人關係的人排在隔壁，線才短
+    const add=n=>{if(l.includes(n)||!ns.includes(n)||(titles[n]||'未分配')!==k)return;l.push(n);ties.forEach(e=>{if(e.a===n)add(e.b);if(e.b===n)add(e.a)})};
+    ns.forEach(add);
+    heads.push(`<text x="16" y="${y+22}" font-size="14" fill="var(--dim)">${esc(k)}　${l.length} 人</text><line x1="16" x2="${W-16}" y1="${y+32}" y2="${y+32}" stroke="var(--line)"/>`);
+    y+=40;
+    for(let i=0;i<l.length;i+=5){const row=l.slice(i,i+5);row.forEach((n,j)=>P[n]={x:W/2+(j-(row.length-1)/2)*COL,y:y+62});y+=124}
+    y+=8;
+  });
+  const shown=lead==='*'?bosses:lead?[lead]:[];
+  let lines='';
+  shown.forEach(a=>{const off=shown.length>1?(bosses.indexOf(a)-(bosses.length-1)/2)*8:0;
+    inside.filter(r=>r.a===a&&P[r.b]).forEach(r=>{const A=P[a],B=P[r.b],x1=A.x+off,x2=B.x+off,down=B.y>A.y,y1=A.y+(down?31:-31),y2=B.y+(down?-31:31),mid=A.y===B.y?A.y+75:(y1+y2)/2;
+      lines+=`<path d="M${x1} ${A.y===B.y?A.y+31:y1}C${x1} ${mid} ${x2} ${mid} ${x2} ${A.y===B.y?B.y+31:y2}" fill="none" stroke="${color(a)}" stroke-width="1.6" opacity=".75"/>`})});
+  let labels='';
+  ties.forEach(e=>{const A=P[e.a],B=P[e.b];if(!A||!B)return;
+    e.items.forEach((it,i)=>{const c=relColor(it.t),flat=A.y===B.y,C={x:(A.x+B.x)/2+(flat?0:40+i*30),y:(A.y+B.y)/2-(flat?84+i*40:0)},d=`M${A.x} ${A.y}Q${C.x} ${C.y} ${B.x} ${B.y}`,key=esc(e.a+'|'+e.b),mx=(A.x+2*C.x+B.x)/4,my=(A.y+2*C.y+B.y)/4;
+      lines+=`<path data-edge="${key}" d="${d}" fill="none" stroke="${c}" stroke-width="3"/>`;
+      const to=[...new Set(it.to)],txt=it.t+(to.length===1?'→'+to[0]:''),w=[...txt].length*13+16;
+      labels+=`<g data-edge="${key}" tabindex="0" aria-label="修改關係 ${esc(txt)}"><rect x="${mx-w/2}" y="${my-11}" width="${w}" height="22" rx="11" fill="var(--card)" stroke="${c}"/><text x="${mx}" y="${my+5}" text-anchor="middle" font-size="13" fill="var(--ink)">${esc(txt)}</text></g>`});
+  });
+  const nodes=ns.map(n=>{const {x,y}=P[n],by=bosses.filter(a=>inside.some(r=>r.a===a&&r.b===n)),boss=bosses.includes(n);
+    const dim=lead&&lead!=='*'&&n!==lead&&!by.includes(lead);
+    return `<g data-who="${esc(n)}" tabindex="0" aria-label="${esc(n)}" opacity="${dim?.3:1}"><title>${esc(tipText(n))}</title>${boss?`<circle cx="${x}" cy="${y}" r="35" fill="none" stroke="${color(n)}" stroke-width="3"/>`:''}<circle cx="${x}" cy="${y}" r="30" fill="${boss?color(n):'var(--card)'}" stroke="${boss?color(n):'#7f9a8b'}" stroke-width="1.5"/><text x="${x}" y="${y+5}" text-anchor="middle" font-size="${[...n].length>3?12:15}" fill="${boss?'#fff':'var(--ink)'}">${esc(n)}</text>${by.map((a,i)=>`<circle cx="${x+(i-(by.length-1)/2)*13}" cy="${y+44}" r="4.5" fill="${color(a)}"/>`).join('')}</g>`}).join('');
+  const btn=(k,l,c)=>`<button data-lead="${esc(k)}" aria-pressed="${lead===k}">${c?`<i style="background:${c}"></i>`:''}${esc(l)}</button>`;
+  const bar=bosses.length?`<div class="seg leadbar"><span>帶領線</span>${btn('','不顯示')}${bosses.map(a=>btn(a,a,color(a))).join('')}${bosses.length>1?btn('*','全部'):''}</div>`:'';
+  const kinds=[...new Set(ties.flatMap(e=>e.items.map(i=>relColor(i.t))))];
+  const names_={'#bd7f1c':'家人','#27a06a':'友好／戀情','#d94a3d':'對立','#8b62bd':'上對下','#6e828f':'其他'};
+  return `${bar}<div style="overflow:auto"><svg id="gsvg" viewBox="0 0 ${W} ${y}" style="display:block;margin:auto;min-width:520px">${heads.join('')}${lines}${nodes}${labels}</svg></div>
+  <div class="legend">${bosses.length?'<span>人名下的圓點＝由誰帶領</span>':''}${kinds.map(c=>`<span><i style="background:${c}"></i>${names_[c]}</span>`).join('')}</div>`;
 }
 function pickPane(){
   const g=groups().find(r=>r.id===grp),all=names().filter(n=>!g||g.members.includes(n)).sort((a,b)=>count(b)-count(a));
@@ -604,6 +671,10 @@ function graph(){
   Object.values(rel).forEach(e=>e.type=e.items.map(i=>i.t).join('、'));
   const g=family.find(r=>r.id===grp&&r.rel==='族群');
   if(g)ns=ns.filter(n=>g.members.includes(n));
+  if(g&&!ns.includes(who)){
+    const org=orgGraph(g,ns,Object.values(rel).filter(e=>e.a!==e.b&&ns.includes(e.a)&&ns.includes(e.b)));
+    if(org)return org;
+  }
   let edges=Object.values(rel).filter(e=>e.a!==e.b&&ns.includes(e.a)&&ns.includes(e.b));const P={},focus=ns.includes(who)?who:'';
   const legend=`<div class="legend">${[['#bd7f1c','家人'],['#27a06a','友好／戀情'],['#d94a3d','對立'],['#8b62bd','上對下'],['#6e828f','其他']].map(([c,l])=>`<span><i style="background:${c}"></i>${l}</span>`).join('')}<span>→ 單方</span><span>↔ 雙方</span></div>`;
   if(focus){
@@ -987,9 +1058,9 @@ async function famClick(t){
   if(d.ignore!==undefined){if(!await save('family',{id:uid(),a:'',b:'',rel:'忽略',text:tips[d.ignore].key}))return ferr('儲存失敗。');return fam()}
   if(t.id==='bai')return bulkParse(t);
   if(t.id==='csave')return chainSave(t);
+  if(pane==='chain'&&cd&&(d.brush!==undefined||d.assign!==undefined||d.sub!==undefined||d.suball!==undefined||d.subnone!==undefined||t.id==='crest'||t.id==='cadd'))return chainClick(t);
   if(t.id==='esave')return edgeSave(t);
   if(t.dataset.edel)return remove('family',t.dataset.edel).then(()=>{fam();render()});
-  if(t.dataset.untitle!==undefined)return untitle(t.dataset.untitle,t);
   if(t.id==='bsave')return bulkSave(t);
   if(t.id==='gall'||t.id==='gnone'){document.querySelectorAll('[data-row]').forEach(r=>{if(r.style.display!=='none')r.querySelector('input').checked=t.id==='gall'});return}
   if(t.id==='gsave'){
@@ -1259,7 +1330,8 @@ document.addEventListener('click',async e=>{
   else if(d.grp!==undefined){grp=d.grp;who=''}
   else if(t.id==='pick'){pane='pick';return fam()}
   else if(t.id==='gnew')return openGroup('');
-  else if(t.id==='chain'){pane='chain';return fam()}
+  else if(t.id==='chain'){chainOpen();pane='chain';return fam()}
+  else if(d.lead!==undefined){lead=d.lead}
   else if(t.id==='gedit')return openGroup(grp);
   else if(t.id==='all'){who='';grp='';editBio=''}
   else if(d.who){if(!groups().find(r=>r.id===grp)?.members.includes(d.who))grp='';return openFam(d.who)}
