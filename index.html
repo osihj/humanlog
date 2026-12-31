@@ -359,26 +359,20 @@ main.wide{max-width:1900px}
 /* 關係圖畫布：圓點紋理，圖本身透明 */
 .gcanvas{min-height:calc(100vh - 110px);margin-top:12px;padding:12px;border-radius:16px;background-color:color-mix(in srgb,var(--ink) 1%,var(--bg));background-image:radial-gradient(circle,color-mix(in srgb,var(--ink) 9%,transparent) 1.2px,transparent 1.7px);background-size:18px 18px}
 .gcanvas #gsvg{background:none;border:0;border-radius:0;box-shadow:none}
-#gsvg.has-filter [data-c]:not(.match){opacity:.1}
-#gsvg.has-filter g[data-who]:not(.match){opacity:.3}
-#gsvg.has-hover [data-pair],#gsvg.has-hover g[data-who]{opacity:.18}
-#gsvg.has-hover .hot[data-pair],#gsvg.has-hover g.hot[data-who]{opacity:1}
+:is(#gsvg,.tsvg).has-filter [data-c]:not(.match){opacity:.1}
+:is(#gsvg,.tsvg).has-filter g:is([data-who],[data-kin]):not(.match){opacity:.3}
+:is(#gsvg,.tsvg) g{transition:opacity .2s}
+:is(#gsvg,.tsvg).has-hover [data-pair],:is(#gsvg,.tsvg).has-hover g:is([data-who],[data-kin]){opacity:.18}
+:is(#gsvg,.tsvg).has-hover .hot[data-pair],:is(#gsvg,.tsvg).has-hover g.hot:is([data-who],[data-kin]){opacity:1}
 .focus-ring{transform-box:fill-box;transform-origin:center;animation:pulse 3s ease-in-out infinite}
 @keyframes pulse{50%{transform:scale(1.05);opacity:.85}}
 @media(prefers-reduced-motion:reduce){.focus-ring{animation:none}}
 .gcanvas .legend button{display:inline-flex;align-items:center;min-height:34px;padding:3px 12px;border-radius:999px;background:transparent;border-color:transparent}
 .gcanvas .legend button[aria-pressed=true]{background:var(--soft);border-color:var(--indigo);font-weight:700}
 #gsvg g.dash path{stroke-dasharray:6 5}
-.pc{background:var(--card);border:1px solid var(--line);border-radius:20px;overflow:hidden;box-shadow:0 8px 24px #1f3a2b14}
-.pc header{display:flex;align-items:center;gap:14px;margin:0;padding:18px 20px;background:var(--soft);border-bottom:1px solid var(--line)}
-.pc header h2{margin:0!important;font-size:1.3rem!important}
-.pc header b{font-size:.85rem;color:var(--indigo)}
-.pc .av{width:58px;height:58px;flex:none;display:grid;place-items:center;border-radius:50%;border:3px solid #fff;background:#2f8f63;color:#fff;font-weight:700}
-.pc .av.sq{border-radius:16px}
 .pcb{padding:18px 20px}
 .pcb h4{margin:12px 0 6px;color:var(--dim)}
 .pcb h4:first-child{margin-top:0}
-.pc .ritem{display:flex;align-items:center;gap:10px;width:100%;margin:0 0 8px;text-align:left;border-radius:12px}
 .ritem i{width:10px;height:10px;border-radius:50%;flex:none}
 .ritem small{flex:1}
 .ritem span{font-size:.72rem;color:var(--dim);border:1px solid var(--line);border-radius:99px;padding:0 8px}
@@ -387,6 +381,12 @@ main.wide{max-width:1900px}
 .seg2 button{border:0;background:none;border-radius:99px;font-weight:700;min-height:34px;padding:4px 18px}
 .seg2 button[aria-pressed=true]{background:#319c57;color:#fff}
 .gcanvas .legend{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:8px 12px;align-items:center}
+.who{border-radius:20px}
+.who .whohead{padding:18px 20px}
+.who .face{width:58px;height:58px}
+.who .whohead strong{font-size:1.3rem}
+.who .pcb{padding:4px 20px 6px}
+.who .ritem{display:flex;align-items:center;gap:10px;width:100%;margin:0 0 8px;text-align:left;border-radius:12px}
 </style>
 </head>
 <body>
@@ -740,6 +740,7 @@ const MAIN='#2f8f63';
 const DATING=/^(男友|女友)$/;
 const gender=n=>profile(n)?.fields?.['性別'];
 const backName=r=>r.back||(DATING.test(r.rel)?({'女':'女友','男':'男友'}[gender(r.a)]||(r.rel==='男友'?'女友':'男友')):r.rel);
+const catLegend=()=>`<div class="legend">${[['#bd7f1c','家人'],['#27a06a','友好／戀情'],['#d94a3d','對立'],['#8b62bd','上對下'],['#6e828f','其他']].map(([c,l])=>`<button data-fc="${c}" aria-pressed="${gcat===c}"><i style="background:${c}"></i>${l}</button>`).join('')}<span>→ 單方</span><span>↔ 雙方</span><span>┄ 推測／曖昧</span><span>○ 女　□ 男　▢ 未指定</span></div>`;
 function graph(){
   let ns=names(); if(!ns.length)return '<p>尚無人物。記下第一件事，關係圖就會長出來。</p>';
   if(!grp&&!ns.includes(who))return roster();
@@ -761,7 +762,7 @@ function graph(){
     if(org)return org;
   }
   let edges=Object.values(rel).filter(e=>e.a!==e.b&&ns.includes(e.a)&&ns.includes(e.b));const P={},focus=ns.includes(who)?who:'';
-  const legend=`<div class="legend">${[['#bd7f1c','家人'],['#27a06a','友好／戀情'],['#d94a3d','對立'],['#8b62bd','上對下'],['#6e828f','其他']].map(([c,l])=>`<button data-fc="${c}" aria-pressed="${gcat===c}"><i style="background:${c}"></i>${l}</button>`).join('')}<span>→ 單方</span><span>↔ 雙方</span><span>┄ 推測／曖昧</span><span>○ 女　□ 男　▢ 未指定</span></div>`;
+  const legend=catLegend();
   if(focus){
     const tie=n=>edges.filter(e=>(e.a===focus&&e.b===n)||(e.b===focus&&e.a===n)).map(e=>e.type).join('');
     ns=[focus,...ns.filter(n=>n!==focus&&tie(n)).sort((a,b)=>tie(a).localeCompare(tie(b),'zh-Hant'))];
@@ -820,49 +821,59 @@ function graph(){
 }
 
 let gcat='';
-let ptab='tree',big=false,zoom=0,gz=1;
+let ptab='quote',big=false,zoom=0,gz=1;
 // 關係圖／族群圖縮放：100% 為貼合版面，超出可左右拖捲
 function fitGraph(){
+  paintCat();
   const svg=$('#gsvg');if(!svg)return;
   svg.style.width=Math.round(Math.min(svg.parentElement.clientWidth,1300)*gz)+'px';
-  paintCat();
   const l=$('#gzv');if(l)l.textContent=Math.round(gz*100)+'%';
 }
 addEventListener('resize',()=>{fitGraph();fitTree()});
-// 圖例篩選
+// 圖例篩選（關係圖與家族樹共用）
+const SVGS='#gsvg,.tsvg',NODES='g[data-who],g[data-kin]',who0f=el=>el.dataset.who||el.dataset.kin;
+let picked='';
 function paintCat(){
-  const svg=$('#gsvg');if(!svg)return;
-  const hit=new Set();
-  svg.classList.toggle('has-filter',!!gcat);
-  svg.querySelectorAll('[data-c]').forEach(el=>{const on=el.dataset.c===gcat;el.classList.toggle('match',on);if(on)el.dataset.pair.split('|').forEach(n=>hit.add(n))});
-  svg.querySelectorAll('g[data-who]').forEach(el=>el.classList.toggle('match',hit.has(el.dataset.who)));
+  document.querySelectorAll(SVGS).forEach(svg=>{
+    const hit=new Set();
+    svg.classList.toggle('has-filter',!!gcat);
+    svg.querySelectorAll('[data-c]').forEach(el=>{const on=el.dataset.c===gcat;el.classList.toggle('match',on);if(on)el.dataset.pair.split('|').forEach(n=>hit.add(n))});
+    svg.querySelectorAll(NODES).forEach(el=>el.classList.toggle('match',hit.has(who0f(el))));
+  });
   document.querySelectorAll('[data-fc]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.fc===gcat));
+  hover();
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-fc]');if(b){gcat=gcat===b.dataset.fc?'':b.dataset.fc;paintCat()}});
-// 滑鼠移入人物或關係：相關者亮起，其餘淡出
+// 點選或滑鼠移入人物：相關者亮起，其餘淡出；點空白處取消
 function hover(t){
-  const svg=$('#gsvg');if(!svg)return;
-  svg.classList.remove('has-hover');
-  svg.querySelectorAll('.hot').forEach(el=>el.classList.remove('hot'));
-  const el=t?.closest?.('#gsvg [data-who],#gsvg [data-pair]');
-  if(!el||!svg.querySelector('[data-pair]'))return;
-  const who0=el.dataset.who,pair=el.dataset.pair,near=new Set(who0?[who0]:pair.split('|'));
-  svg.querySelectorAll('[data-pair]').forEach(x=>{const p=x.dataset.pair.split('|');if(who0?p.includes(who0):x.dataset.pair===pair){x.classList.add('hot');p.forEach(n=>near.add(n))}});
-  svg.querySelectorAll('g[data-who]').forEach(x=>x.classList.toggle('hot',near.has(x.dataset.who)));
-  svg.classList.add('has-hover');
+  document.querySelectorAll(SVGS).forEach(svg=>{
+    svg.classList.remove('has-hover');
+    svg.querySelectorAll('.hot').forEach(el=>el.classList.remove('hot'));
+    let el=t?.closest?.('[data-pair],'+NODES);
+    if(!el||!svg.contains(el))el=[...svg.querySelectorAll(NODES)].find(x=>who0f(x)===picked);
+    if(!el||!svg.querySelector('[data-pair]'))return;
+    const name=el.matches(NODES)?who0f(el):'',pair=el.dataset.pair,near=new Set(name?[name]:pair.split('|'));
+    svg.querySelectorAll('[data-pair]').forEach(x=>{const p=x.dataset.pair.split('|');if(name?p.includes(name):x.dataset.pair===pair){x.classList.add('hot');p.forEach(n=>near.add(n))}});
+    svg.querySelectorAll(NODES).forEach(x=>x.classList.toggle('hot',near.has(who0f(x))));
+    svg.classList.add('has-hover');
+  });
 }
 document.addEventListener('pointerover',e=>{if(e.pointerType==='mouse')hover(e.target)});
+document.addEventListener('click',e=>{
+  const n=e.target.closest('#gsvg g[data-who],.tsvg g[data-kin]');
+  if(n)picked=who0f(n);else if(e.target.closest(SVGS+',.gbox,.ptree'))picked='';else return;
+  hover(n);
+},true);
 const treeTools=()=>`<div class="tools"><span>${big?esc(who)+' 的樹狀圖':''}</span><button data-z="-1" aria-label="縮小">－</button><button data-z="0">適合寬度</button><button data-z="1" aria-label="放大">＋</button><button data-z="big">${big?'回關係圖':'放大檢視'}</button></div>`;
-const treeBox=()=>`${treeTools()}<div class="ptree">${tree(who)}</div>${treeNote(who)}`;
+const treeBox=()=>`${treeTools()}<div class="ptree">${tree(who)}</div>${big?catLegend():''}${treeNote(who)}`;
 function sidePanel(){
   kin=who;
   const mine=sorted().filter(e=>list(e.people).includes(who)||list(e.quotes).some(x=>x.who===who)||list(e.links).some(l=>l.a===who||l.b===who));
   const quotes=mine.flatMap(e=>list(e.quotes).filter(x=>x.who===who).map(x=>`<blockquote>「${esc(x.text)}」<br><small>${esc(e.date)}　${esc(e.title)}</small></blockquote>`));
   const rels=mine.flatMap(e=>list(e.links).filter(l=>l.a===who||l.b===who).map(l=>`<div><small>${esc(e.date)}</small>　${esc(l.a)} ${arrowMark(l)} ${esc(l.b)}：${esc(l.type)}</div>`));
-  const tabs=[['tree','樹狀圖'],['quote','關鍵話語'],['rel','關係演變'],['story','生平故事']];
+  const tabs=[['quote','關鍵話語'],['rel','關係演變'],['story','生平故事']];
   const none='<p><small>尚無紀錄</small></p>';
-  const body={tree:()=>big?'<p><small>樹狀圖已放大顯示在右側。</small></p>':treeBox(),
-    quote:()=>quotes.join('')||none,rel:()=>rels.join('')||none,story:()=>mine.map(card).join('')||none}[ptab]();
+  const body={    quote:()=>quotes.join('')||none,rel:()=>rels.join('')||none,story:()=>mine.map(card).join('')||none}[ptab]();
   return `${profilePanel()}<div class="ptabs" role="tablist">${tabs.map(([k,l])=>`<button role="tab" aria-selected="${k===ptab}" data-ptab="${k}">${l}</button>`).join('')}</div><div class="pbody">${body}</div>`;
 }
 function fitTree(){
@@ -939,9 +950,8 @@ function infoCard(n,rels,saved){
   const val=f=>i?.fields?.[f]||auto[f],sex=val('性別'),age=!i?.fields?.['歿年']&&ageOf(i?.fields?.['出生年月日']),sx=[val('生肖'),val('星座')].filter(Boolean).join('／');
   const facts=[['出生年月日',rocText(val('出生年月日'))+(est?'（推估）':'')],['生肖／星座',sx],['出生地',val('出生地')],...fieldNames().filter(f=>!['出生年月日','生肖','星座','出生地','排行','性別'].includes(f)).map(f=>[f,val(f)])].filter(x=>x[1]).map(([f,v])=>`<div><dt>${esc(f)}</dt><dd>${esc(v)}</dd></div>`).join('');
   const items=relItems(n).map(({o,t,to})=>{const c=relColor(t),ar=to.length>1?'↔':to[0]===o?'→':to[0]===n?'←':'－';return `<button class="ritem" data-who="${esc(o)}"><i style="background:${c}"></i><b>${esc(t)}</b><small>${ar} ${esc(o)}</small><span>${CATS[c]||'其他'}</span></button>`}).join('');
-  return `<section class="pc"><header><span class="av${sex==='女'?'':' sq'}">${esc([...n].slice(-2).join(''))}</span><div><h2>${esc(n)}</h2><b>${age?age+' 歲　•　':''}${sex?(sex==='女'?'♀ ':'♂ ')+esc(sex):'▢ 性別未指定'}</b></div></header><div class="pcb">
-  ${i?.text?`<h4>人物備註</h4><p class="pre">${esc(i.text)}</p>`:''}${facts?`<dl>${facts}</dl>`:''}${rels}
-  <h4>相關關係（${relItems(n).length}）</h4>${items||'<p><small>目前尚無關係紀錄。</small></p>'}
+  return `<section class="who"><div class="whohead"><span class="face" style="background:${MAIN}">${esc([...n].slice(-2).join(''))}</span><div><strong>${esc(n)}</strong>${i?.text?`<p class="pre">${esc(i.text)}</p>`:''}</div><span class="badges">${age?`<span class="age"><b>${age}</b> 歲</span>`:''}${sex?`<span class="lv">${sex==='女'?'♀':'♂'} ${esc(sex)}</span>`:''}</span></div>
+  ${facts?`<dl>${facts}</dl>`:'<p><small>尚未建立人物資料。</small></p>'}${rels}<div class="pcb"><h4>相關關係（${relItems(n).length}）</h4>${items||'<p><small>目前尚無關係紀錄。</small></p>'}
   <button id="pedit">${saved?'編輯資料':'＋建立人物資料'}</button></div></section>`;
 }
 const profile=n=>family.find(r=>r.rel==='簡介'&&r.a===n);
@@ -1026,23 +1036,26 @@ function tree(p){
   const S=48,LOW=76,laneX=(side,s,i)=>P[p].x+(s?-1:1)*(6+(side.length-1-i)*Math.min(10,40/side.length));
   const arcs=sides.map((side,s)=>side.map((o,i)=>{
     const x=laneX(side,s,i),y=base+LOW+14+i*18,t=extra[o].join('、');
-    return relLine([[x,base+LOW],[x,y],[P[o].x,y],[P[o].x,base+LOW]],t,relColor(t));
+    return `<g data-pair="${esc(p+'|'+o)}" data-c="${relColor(t)}">${relLine([[x,base+LOW],[x,y],[P[o].x,y],[P[o].x,base+LOW]],t,relColor(t))}</g>`;
   }).join('')).join('');
   let tips=sides.map((side,s)=>side.map((o,i)=>{
     const c=relColor(extra[o].join()),care=styleOf(extra[o].join())==='care';
     const tip=(x,y)=>head(x,y,0,-1,c)+(care?head(x,y+7,0,-1,c):'');
-    return (to[o]?.has(o)?tip(P[o].x,P[o].y+LOW):'')+(to[o]?.has(p)?tip(laneX(side,s,i),base+LOW):'');
+    return `<g data-pair="${esc(p+'|'+o)}" data-c="${c}">${(to[o]?.has(o)?tip(P[o].x,P[o].y+LOW):'')+(to[o]?.has(p)?tip(laneX(side,s,i),base+LOW):'')}</g>`;
   }).join('')).join('');
+  const tag=(pair,h,c='#bd7f1c')=>`<g data-pair="${esc(pair)}" data-c="${c}">${h}</g>`;
   const has=n=>!!P[n],parentsOf=n=>links.filter(r=>r.rel==='親子'&&r.b===n&&has(r.a));
   const marriage=(a,b)=>links.find(r=>r.rel==='配偶'&&[r.a,r.b].includes(a)&&[r.a,r.b].includes(b));
   let lines='',pills='';const joint={};
   // 夫妻：橫線；分居一道斜線、離婚兩道斜線
   links.filter(r=>r.rel==='配偶'&&has(r.a)&&has(r.b)).forEach(r=>{
+    const mark=lines.length;
     const [A,B]=[P[r.a],P[r.b]].sort((u,v)=>u.x-v.x),mx=(A.x+B.x)/2,y=A.y;
     lines+=`<path d="M${A.x+S} ${y}L${B.x-S} ${B.y}" stroke="var(--indigo)" stroke-width="2" fill="none"/>`;
     const slash=r.status==='離婚'?[-5,5]:r.status==='分居'?[0]:[];
     lines+=slash.map(o=>`<path d="M${mx+o-4} ${y+9}L${mx+o+4} ${y-9}" stroke="var(--seal)" stroke-width="2.5"/>`).join('');
     if(r.since||r.status)lines+=`<text x="${mx}" y="${y-13}" text-anchor="middle" font-size="11" fill="var(--dim)">${esc([r.since&&r.since+'年',r.status].filter(Boolean).join(' '))}</text>`;
+    lines=lines.slice(0,mark)+tag(r.a+'|'+r.b,lines.slice(mark));
   });
   // 親子：父母是相鄰的夫妻就從夫妻線中點往下；收養、寄養畫虛線
   Object.keys(P).forEach(n=>{
@@ -1051,27 +1064,30 @@ function tree(p){
     const starts=pair?[[(P[ps[0].a].x+P[ps[1].a].x)/2,P[ps[0].a].y,ps.find(r=>r.status)?.status]]:ps.map(r=>[P[r.a].x,P[r.a].y+LOW,r.status]);
     const twin=links.find(r=>r.rel==='手足'&&r.status==='雙胞胎'&&(r.a===n||r.b===n)),o=twin&&(twin.a===n?twin.b:twin.a);
     const jx=o&&has(o)?(B.x+P[o].x)/2:B.x,busY=B.y-S-22;
-    starts.forEach(([x,y,st])=>{lines+=`<path d="M${x} ${y}V${busY}H${jx}${jx===B.x?'':`L${B.x} ${B.y-S}`}${jx===B.x?`V${B.y-S}`:''}" fill="none" stroke="#5d7568" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" ${st?'stroke-dasharray="6 4"':''}/>`});
+    starts.forEach(([x,y,st],si)=>{const mark=lines.length;lines+=`<path d="M${x} ${y}V${busY}H${jx}${jx===B.x?'':`L${B.x} ${B.y-S}`}${jx===B.x?`V${B.y-S}`:''}" fill="none" stroke="#5d7568" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" ${st?'stroke-dasharray="6 4"':''}/>`;lines=lines.slice(0,mark)+tag((pair?ps[0].a+'|'+ps[1].a:ps[si].a)+'|'+n,lines.slice(mark))});
     if(!pair&&ps.length===1){const a=ps[0].a,k=a+'|'+busY;(joint[k]=joint[k]||{x:P[a].x,y:busY,py:P[a].y,a,kids:[]}).kids.push(n)}
   });
   Object.values(joint).forEach(j=>{
-    if(j.kids.length>1)lines+=`<circle cx="${j.x}" cy="${j.y}" r="4" fill="#5d7568"/>`;
+    const key=[j.a,...j.kids].join('|');
+    if(j.kids.length>1)lines+=tag(key,`<circle cx="${j.x}" cy="${j.y}" r="4" fill="#5d7568"/>`);
     if(extra[j.a])return;
     const sx=gender(j.a),kg=[...new Set(j.kids.map(gender))],k=kg.length===1?kg[0]:'',w=sx&&k?(sx==='女'?'母':'父')+(k==='女'?'女':'子'):'親子',cy=(j.py+S+j.y)/2;
-    pills+=`<rect x="${j.x-26}" y="${cy-11}" width="52" height="22" rx="11" fill="var(--card)" stroke="#bd7f1c" stroke-width="1.2"/><text x="${j.x}" y="${cy+4}" text-anchor="middle" font-size="12" fill="var(--ink)">${w}</text>`;
+    pills+=tag(key,`<rect x="${j.x-26}" y="${cy-11}" width="52" height="22" rx="11" fill="var(--card)" stroke="#bd7f1c" stroke-width="1.2"/><text x="${j.x}" y="${cy+4}" text-anchor="middle" font-size="12" fill="var(--ink)">${w}</text>`);
   });
   // 手足：父母相同時由親子線表示，否則另畫手足線
   links.filter(r=>r.rel==='手足'&&has(r.a)&&has(r.b)).forEach(r=>{
     if(parentsOf(r.a).some(x=>parentsOf(r.b).some(y=>x.a===y.a)))return;
+    const mark=lines.length;
     const A=P[r.a],B=P[r.b];
     lines+=`<path d="M${A.x} ${A.y-S}V${A.y-S-18}H${B.x}V${B.y-S}" fill="none" stroke="var(--indigo)" stroke-width="2"/>`+(r.status?`<text x="${(A.x+B.x)/2}" y="${A.y-S-22}" text-anchor="middle" font-size="11" fill="var(--dim)">${esc(r.status)}</text>`:'');
+    lines=lines.slice(0,mark)+tag(r.a+'|'+r.b,lines.slice(mark));
   });
   const short=t=>[...t].length>8?[...t].slice(0,7).join('')+'…':t;
   const box=n=>{
     const {x,y}=P[n],t=extra[n]?.join('、'),me=n===p;
     return `<g data-kin="${esc(n)}" tabindex="0"><title>${esc(tipText(n)+(t?'\n關係：'+t:''))}</title>${person(n,x,y,S,me?{fill:MAIN,edge:MAIN,ink:'#fff',ring:'#ffe59a'}:{})}${t?`<text x="${x}" y="${y+S+19}" text-anchor="middle" font-size="12" fill="var(--dim)">${esc(short(t))}</text>`:''}</g>`;
   };
-  return `${org.html}<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="width:${W}px;height:${H}px;display:${org.html&&Object.keys(P).length===1?'none':'block'};margin:auto;max-width:none">${lines}${pills}${arcs}${Object.keys(P).map(box).join('')}${tips}</svg>${others?`<div class="rest">${others}</div>`:''}`;
+  return `${org.html}<svg class="tsvg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="width:${W}px;height:${H}px;display:${org.html&&Object.keys(P).length===1?'none':'block'};margin:auto;max-width:none">${lines}${pills}${arcs}${Object.keys(P).map(box).join('')}${tips}</svg>${others?`<div class="rest">${others}</div>`:''}`;
 }
 
 let tips=[];
@@ -1509,7 +1525,7 @@ document.addEventListener('click',async e=>{
   if(t.closest('#fam')||(t.closest('#side')&&!d.ptab&&!d.z&&!d.who&&!d.edit))return famClick(t);
   if(d.sec!==undefined){rsec=d.sec;return render()}
   if(d.gz!==undefined){gz=+d.gz?Math.min(3,Math.max(.4,gz+d.gz*.2)):1;return fitGraph()}
-  if(d.z){if(d.z==='big'){big=!big;zoom=0;if(big)ptab='tree';return render()}const k=+$('.ptree svg').dataset.k;zoom=+d.z?Math.min(3,Math.max(.4,k+d.z*.15)):0;return fitTree()}
+  if(d.z){if(d.z==='big'){big=!big;zoom=0;return render()}const k=+$('.ptree svg').dataset.k;zoom=+d.z?Math.min(3,Math.max(.4,k+d.z*.15)):0;return fitTree()}
   if(t.id==='addp')return openFam('');
   if(d.tab){tab=d.tab;draft=null;queue=[]}
   else if(d.mode){mode=d.mode;q=''}
