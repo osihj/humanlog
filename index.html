@@ -309,13 +309,10 @@ main.wide{max-width:1480px}
 .rtools button[aria-pressed=true]{background:var(--green);color:#fff}
 .roster h3{display:flex;align-items:center;gap:10px;margin:18px 0 8px;font-size:1.05rem}
 .roster h3::after{content:"";flex:1;height:2px;background:linear-gradient(90deg,#b7cfc0,transparent)}
-.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px}
-.cards button{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0;padding:12px 4px 8px;background:linear-gradient(180deg,color-mix(in srgb,var(--c) 22%,#fff) 0 46%,#fff 46%);border:1px solid #dbe5df;border-bottom:4px solid var(--c);border-radius:14px;color:var(--ink);transition:transform .15s,box-shadow .15s}
-.cards button:hover,.cards button:focus-visible{transform:translateY(-3px);box-shadow:0 8px 16px #1f3a2b26}
-.cards i{width:48px;height:48px;border-radius:50%;border:3px solid #fff;background:var(--c);color:#fff;display:grid;place-items:center;font-style:normal;font-weight:700;font-size:.85rem}
-.cards b{font-size:.95rem}
-.cards small{max-width:100%;min-height:1.3em;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:.72rem;color:#7e57a8}
-.cards em{position:absolute;top:4px;right:6px;font-style:normal;font-size:.68rem;color:var(--dim)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px}
+.cards button{min-width:0;padding:16px 14px;text-align:left;background:#fff;color:var(--ink);border:1px solid #e3ebe6;border-left:5px solid var(--c);border-radius:8px;box-shadow:-5px 5px 12px #1f3a2b1f;transition:transform .15s,box-shadow .15s}
+.cards button:hover,.cards button:focus-visible{transform:translate(3px,-2px);box-shadow:-8px 8px 16px #1f3a2b2b}
+.cards b{font-size:1.05rem;letter-spacing:.08em}
 </style>
 </head>
 <body>
@@ -514,8 +511,8 @@ function roster(){
   if(single.length)secs.push(['其他人物',sort(single),{}]);
   if(!secs.some(x=>x[0]===rsec))rsec='';
   const chip=(k,l)=>`<button data-sec="${esc(k)}" aria-pressed="${rsec===k}">${esc(l)}</button>`;
-  const card=(n,titles)=>{const sub=titles[n]||(profile(n)?.text||'').split('\n')[0];return `<button data-who="${esc(n)}" data-card style="--c:${col(n)}">${ties[n]?`<em title="關係人數">◆${ties[n].size}</em>`:''}<i>${esc([...n].slice(-2).join(''))}</i><b>${esc(n)}</b><small>${esc(sub)}</small></button>`};
-  return `<div class="roster"><div class="rtools"><input id="rq" value="${esc(rq)}" placeholder="搜尋姓名或稱謂" aria-label="搜尋人物">${chip('','全部 '+ns.length)}${secs.map(([k,m])=>chip(k,k+' '+m.length)).join('')}</div>${secs.filter(x=>!rsec||x[0]===rsec).map(([k,m,t])=>`<section><h3>${esc(k)}<small>${m.length} 人</small></h3><div class="cards">${m.map(n=>card(n,t)).join('')}</div></section>`).join('')}</div>`;
+  const card=n=>`<button data-who="${esc(n)}" data-card style="--c:${col(n)}"><b>${esc(n)}</b></button>`;
+  return `<div class="roster"><div class="rtools"><input id="rq" value="${esc(rq)}" placeholder="搜尋姓名" aria-label="搜尋人物">${chip('','全部 '+ns.length)}${secs.map(([k,m])=>chip(k,k+' '+m.length)).join('')}</div>${secs.filter(x=>!rsec||x[0]===rsec).map(([k,m,t])=>`<section><h3>${esc(k)}<small>${m.length} 人</small></h3><div class="cards">${m.map(card).join('')}</div></section>`).join('')}</div>`;
 }
 function filterRoster(){
   document.querySelectorAll('.roster section').forEach(sec=>{
@@ -568,7 +565,7 @@ function graph(){
   // 箭頭貼在圓圈外緣；從下方進來的線要再退後，避免被姓名蓋住
   const arrows=edges.map(e=>[...new Set(e.to||[])].map(n=>{
     const N=P[n],O=P[n===e.a?e.b:e.a],L=Math.hypot(O.x-N.x,O.y-N.y),ux=(O.x-N.x)/L,uy=(O.y-N.y)/L;
-    const d=uy>.75?(role[n]?70:[...n].length>2?54:31):31,x=N.x+ux*d,y=N.y+uy*d,X=x+ux*11,Y=y+uy*11;
+    const d=uy>.75?(role[n]?70:[...n].length>2?54:37):n===focus?37:31,x=N.x+ux*d,y=N.y+uy*d,X=x+ux*11,Y=y+uy*11;
     boxes.push([(x+X)/2-7,(y+Y)/2-7,14,14]);
     return `<path d="M${x} ${y}L${X-uy*5.5} ${Y+ux*5.5}L${X+uy*5.5} ${Y-ux*5.5}Z" fill="${relColor(e.type)}" opacity="${main(e)?1:.12}"/>`;
   }).join('')).join('');
@@ -579,7 +576,7 @@ function graph(){
     boxes.push(b);const c=relColor(e.type);
     return `<rect x="${b[0]}" y="${b[1]}" width="${w}" height="${h}" rx="8" fill="var(--card)" stroke="${c}"/>${rows.map((r,i)=>`<text x="${b[0]+w/2}" y="${b[1]+16+i*16}" text-anchor="middle" font-size="13" fill="var(--ink)">${esc(r)}</text>`).join('')}`}).join('');
   const nodes=Object.keys(P).map(n=>{const {x,y}=P[n];
-    return `<g data-who="${esc(n)}" tabindex="0" aria-label="${esc(n)}" opacity="${!focus||lit.has(n)?1:.25}">${n===focus?`<circle cx="${x}" cy="${y}" r="36" fill="none" stroke="var(--sun)" stroke-width="7"/>`:''}<title>${esc(tipText(n))}</title><circle cx="${x}" cy="${y}" r="29" fill="var(--card)" stroke="${col(n)}" stroke-width="1.5"/><circle cx="${x}" cy="${y}" r="25" fill="${col(n)}"/><text x="${x}" y="${y+5.5}" text-anchor="middle" font-size="16" font-weight="700" fill="#fff">${esc([...n].slice(-2).join(''))}</text><text x="${x}" y="${y+46}" text-anchor="middle" font-size="14" font-weight="700" fill="var(--ink)" stroke="var(--card)" stroke-width="4" paint-order="stroke">${[...n].length>2?esc(n):''}</text>${role[n]?`<text x="${x}" y="${y+([...n].length>2?64:48)}" text-anchor="middle" font-size="13" font-weight="700" fill="#7e57a8" stroke="var(--card)" stroke-width="4" paint-order="stroke">${esc(role[n])}</text>`:''}</g>`}).join('');
+    return `<g data-who="${esc(n)}" tabindex="0" aria-label="${esc(n)}" opacity="${!focus||lit.has(n)?1:.25}">${n===focus?`<circle cx="${x}" cy="${y}" r="34" fill="none" stroke="#ffe59a" stroke-width="3"/>`:''}<title>${esc(tipText(n))}</title><circle cx="${x}" cy="${y}" r="29" fill="var(--card)" stroke="${col(n)}" stroke-width="1.5"/><circle cx="${x}" cy="${y}" r="25" fill="${col(n)}"/><text x="${x}" y="${y+5.5}" text-anchor="middle" font-size="16" font-weight="700" fill="#fff">${esc([...n].slice(-2).join(''))}</text><text x="${x}" y="${y+46}" text-anchor="middle" font-size="14" font-weight="700" fill="var(--ink)" stroke="var(--card)" stroke-width="4" paint-order="stroke">${[...n].length>2?esc(n):''}</text>${role[n]?`<text x="${x}" y="${y+([...n].length>2?64:48)}" text-anchor="middle" font-size="13" font-weight="700" fill="#7e57a8" stroke="var(--card)" stroke-width="4" paint-order="stroke">${esc(role[n])}</text>`:''}</g>`}).join('');
   return `<div style="overflow:auto"><svg id="gsvg" class="${focus?'focus':''}" viewBox="0 ${focus?Math.min(...Object.values(P).map(q=>q.y))-70:0} ${S} ${focus?Math.max(...Object.values(P).map(q=>q.y))-Math.min(...Object.values(P).map(q=>q.y))+180:S}" style="display:block;margin:auto;max-width:${Math.round(S)}px;min-width:${Math.round(Math.min(S*.85,520))}px">${lines}${arrows}${nodes}${labels}</svg></div>`+legend;
 }
 
